@@ -60,4 +60,4 @@ npm run build
 
 项目仓库：https://github.com/FAFCC/segmentation-qc-viewer
 
-离线使用包见仓库 Releases。
+[下载离线使用包](https://github.com/FAFCC/segmentation-qc-viewer/releases/latest)。

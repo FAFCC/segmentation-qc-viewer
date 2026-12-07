@@ -23,5 +23,7 @@
   "author": "Liang Jincong",
   "affiliation": "Shenzhen University",
   "licenseUpdatedAt": "2026-12-07",
-  "githubPublished": false
+  "githubPublished": true,
+  "repository": "https://github.com/FAFCC/segmentation-qc-viewer",
+  "publicationDate": "2026-12-07"
 }
