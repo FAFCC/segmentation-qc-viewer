@@ -1,0 +1,17 @@
+node_modules/
+.qa/
+.DS_Store
+Thumbs.db
+*.log
+*.nii
+*.nii.gz
+*.csv
+*.xlsx
+!tests/test-data/*.xlsx
+*备份*.json
+*backup*.json
+*.audit.json
+user-data/
+private/
+patient-data/
+*.zip

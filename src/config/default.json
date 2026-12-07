@@ -1,0 +1,276 @@
+{
+  "configVersion": 1,
+  "title": "Segmentation QC Viewer",
+  "fields": [
+    {
+      "id": "name",
+      "label": "病人姓名",
+      "aliases": [
+        "病人姓名",
+        "患者姓名",
+        "姓名",
+        "Name",
+        "name"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "id",
+      "label": "病人编号",
+      "aliases": [
+        "病人编号",
+        "病人ID",
+        "病人id",
+        "ID",
+        "id",
+        "PatientID",
+        "Patient ID"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "checkno",
+      "label": "检查号",
+      "aliases": [
+        "放射编号",
+        "检查号",
+        "检查号码",
+        "Accession",
+        "accession",
+        "AccessionNumber"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "her2",
+      "label": "附加分型",
+      "aliases": [
+        "三分类",
+        "her2",
+        "分型",
+        "免疫组化"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "ctStage",
+      "label": "CT阶段",
+      "aliases": [
+        "CT阶段"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "report",
+      "label": "影像表现",
+      "aliases": [
+        "影像学表现",
+        "影像表现",
+        "影像所见",
+        "报告描述",
+        "报告",
+        "Report",
+        "影像描述",
+        "描述",
+        "所见"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "diag",
+      "label": "影像诊断",
+      "aliases": [
+        "影像学诊断",
+        "影像诊断",
+        "诊断意见",
+        "诊断",
+        "Diagnosis",
+        "印象",
+        "结论",
+        "诊断结论"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "imagingDate",
+      "label": "影像检查日期",
+      "aliases": [
+        "检查时间",
+        "影像检查日期",
+        "检查日期",
+        "影像日期"
+      ],
+      "type": "date"
+    },
+    {
+      "id": "pathologyDate",
+      "label": "病理日期",
+      "aliases": [
+        "病理登记时间",
+        "病理日期",
+        "病理报告日期"
+      ],
+      "type": "date"
+    },
+    {
+      "id": "pathology",
+      "label": "病理报告",
+      "aliases": [
+        "病理报告",
+        "病理诊断",
+        "病理结果"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "histology",
+      "label": "组织学类型",
+      "aliases": [
+        "组织学类型"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "pathologyGross",
+      "label": "病理大体描述",
+      "aliases": [
+        "病理大体描述"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "pathologyConclusion",
+      "label": "病理诊断结论",
+      "aliases": [
+        "病理诊断结论"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "surgeryDate",
+      "label": "手术日期",
+      "aliases": [
+        "手术日期"
+      ],
+      "type": "date"
+    },
+    {
+      "id": "surgery",
+      "label": "手术报告",
+      "aliases": [
+        "手术报告",
+        "手术记录",
+        "手术记录全文"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "specimen",
+      "label": "取材部位",
+      "aliases": [
+        "取材部位",
+        "标本部位"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "procedure",
+      "label": "术式",
+      "aliases": [
+        "术式",
+        "手术名称"
+      ],
+      "type": "text"
+    }
+  ],
+  "reports": [
+    {
+      "id": "imaging",
+      "label": "影像报告",
+      "dateField": "imagingDate",
+      "fields": [
+        "report",
+        "diag"
+      ]
+    },
+    {
+      "id": "pathology",
+      "label": "病理报告",
+      "dateField": "pathologyDate",
+      "fields": [
+        "histology",
+        "pathologyGross",
+        "pathologyConclusion",
+        "pathology",
+        "specimen"
+      ]
+    },
+    {
+      "id": "surgery",
+      "label": "手术报告",
+      "dateField": "surgeryDate",
+      "fields": [
+        "surgery",
+        "procedure"
+      ]
+    }
+  ],
+  "summary": {
+    "inlineField": "ctStage",
+    "belowFields": [
+      "histology"
+    ]
+  },
+  "issues": [
+    {
+      "id": "漏标",
+      "label": "漏标"
+    },
+    {
+      "id": "过分割",
+      "label": "过分割"
+    },
+    {
+      "id": "欠分割",
+      "label": "欠分割"
+    },
+    {
+      "id": "边界偏移",
+      "label": "边界偏移"
+    },
+    {
+      "id": "误标其他结构",
+      "label": "误标其他结构"
+    },
+    {
+      "id": "其他",
+      "label": "其他"
+    }
+  ],
+  "directories": {
+    "image": [
+      "image",
+      "images",
+      "img",
+      "影像",
+      "原图",
+      "原始图像"
+    ],
+    "roi": [
+      "roi",
+      "rois",
+      "mask",
+      "masks",
+      "label",
+      "labels",
+      "seg",
+      "segs",
+      "掩码",
+      "分割",
+      "label_v",
+      "gt",
+      "gold"
+    ]
+  },
+  "labels": {}
+}

@@ -1,0 +1,27 @@
+{
+  "applicationVersion": "3.0.0",
+  "date": "2026-11-02",
+  "unitTests": {
+    "passed": 121,
+    "failed": 0
+  },
+  "browser": {
+    "checks": [
+      "configured reports, literal text, exact exam summary",
+      "multi-label palette and custom issue review with location",
+      "300-label pagination",
+      "clean-browser JSON and CSV restore across project settings"
+    ],
+    "errors": [],
+    "externalRequests": []
+  },
+  "privacyScan": {
+    "files": 67,
+    "flagged": []
+  },
+  "license": "MIT",
+  "author": "Liang Jincong",
+  "affiliation": "Shenzhen University",
+  "licenseUpdatedAt": "2026-12-07",
+  "githubPublished": false
+}

@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');const {app}=require('./test-harness.cjs');
+test('matching report escapes spreadsheet headers instead of inserting markup',()=>{const a=app();a.state.xlsx={headers:['<img src=x onerror=alert(1)>']};a.state.colMap={name:0};a.state.matches={matched:[],totalRows:0,unmatchedImage:[],unmatchedRoi:[],conflicts:[]};a.showReport();assert.doesNotMatch(a.nodes.reportContent.innerHTML,/<img/);assert.match(a.nodes.reportContent.innerHTML,/&lt;img/);});

@@ -1,0 +1,32 @@
+{
+  "modules": [
+    "src/config/config.js",
+    "src/io/compression.js",
+    "src/reports/xlsx.js",
+    "src/imaging/geometry.js",
+    "src/imaging/nifti.js",
+    "src/io/matching.js",
+    "src/labels/files.js",
+    "src/review/annotation.js",
+    "src/imaging/windowing.js",
+    "src/reports/reports.js",
+    "src/labels/labels.js",
+    "src/review/archive.js"
+  ],
+  "app": [
+    "src/ui/state.js",
+    "src/ui/configuration.js",
+    "src/ui/imports.js",
+    "src/ui/patients.js",
+    "src/ui/masks.js",
+    "src/ui/viewer.js",
+    "src/ui/reports.js",
+    "src/ui/review.js",
+    "src/ui/storage.js",
+    "src/ui/checklist.js",
+    "src/ui/dialogs.js",
+    "src/ui/interaction.js",
+    "src/ui/bootstrap.js",
+    "src/ui/backup.js"
+  ]
+}

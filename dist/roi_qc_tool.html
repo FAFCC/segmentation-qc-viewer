@@ -1,0 +1,2702 @@
+<!--
+MIT License
+
+Copyright (c) 2026 Liang Jincong
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Author: Liang Jincong
+Affiliation: Shenzhen University
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Segmentation QC Viewer 3.0.0</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; background: #0e1116; color: #d7dde5; font-size: 13px; }
+  header#toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; background: #161b22; border-bottom: 1px solid #2b333d; }
+  .brand { font-weight: 700; color: #58a6ff; margin-right: 6px; white-space: nowrap; }
+  .load-group, .adjust-group, .export-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .adjust-group label { display: flex; align-items: center; gap: 4px; color: #9aa7b4; }
+  button { background: #21262d; color: #d7dde5; border: 1px solid #30363d; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { background: #2d333b; }
+  button.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  input[type=range] { width: 90px; }
+  main { display: flex; height: calc(100% - 46px); }
+  aside#patientPanel { width: 250px; background: #11161d; border-right: 1px solid #2b333d; display: flex; flex-direction: column; }
+  #searchBox { margin: 8px; padding: 6px; background: #0e1116; border: 1px solid #30363d; border-radius: 6px; color: #d7dde5; }
+  #filterBtns { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 8px; }
+  #filterBtns button { padding: 3px 8px; font-size: 12px; }
+  #patientList { flex: 1; overflow-y: auto; padding: 0 6px; }
+  .pitem { padding: 7px 8px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; margin-bottom: 3px; background: #161b22; }
+  .pitem:hover { background: #1d242d; }
+  .pitem.active { border-color: #1f6feb; background: #15233a; }
+  .pitem .pname { font-weight: 600; }
+  .pitem .pmeta { color: #8b97a3; font-size: 11px; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 11px; margin-left: 4px; }
+  .badge.ok { background: #1a7f37; color: #fff; }
+  .badge.bad { background: #b62324; color: #fff; }
+  .badge.todo { background: #9e6a03; color: #fff; }
+  .badge.unmatched { background: #444c56; color: #fff; }
+  #statBox { padding: 8px; border-top: 1px solid #2b333d; color: #9aa7b4; font-size: 12px; }
+  section#viewer { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #seqBar { display: flex; align-items: center; gap: 14px; padding: 8px 12px; background: #11161d; border-bottom: 1px solid #2b333d; flex-wrap: wrap; }
+  #seqBar select { background: #0e1116; color: #d7dde5; border: 1px solid #30363d; border-radius: 6px; padding: 4px; }
+  #hint { color: #6e7781; font-size: 12px; }
+  #planes { flex: 1; overflow: auto; padding: 10px; display: flex; gap: 12px; flex-wrap: wrap; align-content: flex-start; }
+  .plane { background: #000; border: 1px solid #2b333d; border-radius: 6px; padding: 4px; }
+  .plane-title { color: #9aa7b4; font-size: 12px; margin-bottom: 4px; }
+  .plane canvas { display: block; width: 400px; height: 400px; background: #000; cursor: crosshair; }
+  .sliceSlider { width: 400px; margin-top: 4px; }
+  aside#infoPanel { width: 330px; background: #11161d; border-left: 1px solid #2b333d; display: flex; flex-direction: column; overflow-y: auto; }
+  #patientMeta { padding: 10px; border-bottom: 1px solid #2b333d; }
+  #patientMeta .row { margin: 2px 0; }
+  #patientMeta .k { color: #8b97a3; }
+  #sideSummary { padding: 10px; border-bottom: 1px solid #2b333d; }
+  #sideSummary .side { font-size: 16px; font-weight: 700; color: #58a6ff; }
+  #sideSummary .ev { color: #9aa7b4; font-size: 12px; margin-top: 4px; white-space: pre-wrap; }
+  #reportText { padding: 10px; border-bottom: 1px solid #2b333d; flex: 0 0 auto; max-height: 30%; overflow-y: auto; }
+  #reportText h4 { margin: 6px 0 2px; color: #8b97a3; font-size: 12px; }
+  #reportText .txt { white-space: pre-wrap; font-size: 12px; line-height: 1.5; }
+  #annotBox { padding: 10px; }
+  #annotBox .annot-status { display: flex; gap: 6px; margin-bottom: 6px; }
+  #annotBox .annot-status button { flex: 1; }
+  #noteInput { width: 100%; height: 80px; background: #0e1116; color: #d7dde5; border: 1px solid #30363d; border-radius: 6px; padding: 6px; resize: vertical; }
+  #btnSaveAnnot { margin-top: 6px; width: 100%; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .modal.hidden { display: none; }
+  .modal-box { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 18px; max-width: 700px; max-height: 80%; overflow-y: auto; }
+  .modal-box h3 { margin-top: 0; }
+  .modal-box table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .modal-box td, .modal-box th { border: 1px solid #2b333d; padding: 4px 6px; text-align: left; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1f6feb; color: #fff; padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 100; }
+  #toast.show { opacity: 1; }
+  .colmap-grid { display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center; margin: 10px 0; }
+  .colmap-grid select { background: #0e1116; color: #d7dde5; border: 1px solid #30363d; border-radius: 4px; padding: 3px; }
+  .empty-tip { color: #6e7781; padding: 20px; text-align: center; }
+  /* ---- 多掩码面板 ---- */
+  #maskPanel { margin-top: 6px; }
+  #maskPanel .mask-item { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px; background: #0e1116; margin-bottom: 4px; font-size: 12px; }
+  #maskPanel .mask-item input[type="checkbox"] { flex: none; }
+  #maskPanel .mask-item .mcolor { width: 12px; height: 12px; border-radius: 3px; flex: none; cursor: pointer; border: 1px solid #30363d; }
+  #maskPanel .mask-item .mname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #maskPanel .mask-item .mvol { color: #6e7781; font-size: 11px; flex: none; }
+  #maskPanel .mask-item .mdims { color: #b62324; font-size: 11px; flex: none; }
+  #maskPanel .mask-item.missing { opacity: .55; }
+  #maskPanel .mask-bar { display: flex; gap: 4px; margin-bottom: 6px; }
+  #maskPanel .mask-bar button { flex: 1; font-size: 11px; padding: 2px 4px; }
+  #maskPanel h4 { margin: 8px 0 4px; }
+  .contour-tip { color: #6e7781; font-size: 11px; }
+  body { display:flex; flex-direction:column; }
+  header#toolbar { flex:none; }
+  main { flex:1; min-height:0; height:auto; }
+  #patientPanel, #infoPanel { flex-shrink:0; }
+  #planes { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); align-content:start; }
+  .plane { min-width:0; }
+  .plane-frame { position:relative; }
+  .orientation-marker { position:absolute; z-index:1; color:#ffd54f; font-weight:700; font-size:14px; background:#000a; padding:1px 4px; pointer-events:none; }
+  .edge-top { top:4px; left:50%; transform:translateX(-50%); }
+  .edge-bottom { bottom:4px; left:50%; transform:translateX(-50%); }
+  .edge-left { left:4px; top:50%; transform:translateY(-50%); }
+  .edge-right { right:4px; top:50%; transform:translateY(-50%); }
+  .plane-title { min-height:32px; line-height:16px; }
+  .plane canvas { width:100%; height:auto; aspect-ratio:1; }
+  input.sliceSlider { width:100%; }
+  #infoPanel { width:370px; }
+  #patientMeta { padding:12px 14px; }
+  #patientMeta .exam-number { display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;font-size:18px; font-weight:700; color:#e6edf3; margin-top:4px; overflow-wrap:anywhere; }
+  #reviewProgress { padding:10px 14px; background:#15212c; border-bottom:1px solid #2b333d; line-height:1.6; }
+  #maskPanel { padding:0 10px; }
+  #maskPanel .mask-item { display:block; border:1px solid #30363d; padding:7px; }
+  #maskPanel .mask-item.selected { border-color:#58a6ff; background:#132337; }
+  .mask-heading { display:flex; align-items:center; gap:6px; }
+  .mask-select { flex:1; text-align:left; border:0; background:none; padding:3px; overflow-wrap:anywhere; min-width:0; }
+  .review-badge { font-size:11px; padding:2px 5px; border-radius:4px; background:#30363d; white-space:nowrap; }
+  .review-badge.ok { background:#1a6b39; } .review-badge.bad { background:#9b3434; } .review-badge.uncertain, .review-badge.pending, .review-badge.stale { background:#765415; }
+  .mask-details { color:#9aa7b4; font-size:11px; margin-top:5px; }
+  .mask-details summary { cursor:pointer; } .mask-settings { display:flex; gap:8px; align-items:center; margin:6px 0; }
+  .load-error { color:#ff7b72; font-size:12px; margin-top:5px; } .load-warning { color:#ffcf70; margin-top:5px; }
+  #annotBox { border-top:1px solid #30363d; margin-top:8px; padding:12px; }
+  .review-heading { line-height:1.6; color:#9aa7b4; margin-bottom:5px; } #selectedMaskName { display:block; color:#e6edf3; overflow-wrap:anywhere; }
+  #maskReviewHint { color:#e3b341; font-size:12px; margin-bottom:8px; line-height:1.5; }
+  #annotBox .annot-status { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+  #annotBox .annot-status button { padding:7px 3px; font-size:12px; }
+  .field-label { display:block; margin:10px 0 6px; font-weight:600; } .field-label span { color:#8b97a3; font-weight:normal; font-size:11px; }
+  #issueChips { display:flex; flex-wrap:wrap; gap:5px; } #issueChips button { font-size:12px; padding:4px 8px; border-radius:16px; }
+  #noteInput, #requestInput { width:100%; min-height:66px; height:70px; background:#0e1116; border:1px solid #30363d; border-radius:6px; color:#d7dde5; padding:7px; resize:vertical; line-height:1.5; }
+  .location-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  #issuePlane { color:#d7dde5; background:#21262d; border:1px solid #30363d; border-radius:4px; padding:4px; }
+  .location-item { display:flex; align-items:center; gap:5px; margin-top:6px; background:#0e1116; border-radius:5px; padding:6px; }
+  .location-item span { flex:1; font-size:12px; } .location-item button { padding:3px 6px; font-size:11px; }
+  .review-actions { display:grid; grid-template-columns:1fr 2fr; gap:6px; margin-top:12px; }
+  #btnSaveAnnot { margin:0; } #btnSaveNext { background:#1f6feb; border-color:#1f6feb; } #btnNextCase { width:100%; margin-top:6px; }
+  #legacyReview { margin-top:12px; color:#9aa7b4; font-size:12px; } #legacyText { white-space:pre-wrap; padding:8px; line-height:1.5; }
+  button:disabled { cursor:default; opacity:.45; }
+  #clinicalReports { border-top:1px solid #303b49; background:#11161d; flex:0 0 auto; min-width:0; }
+  .report-toolbar { display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px; align-items:center; }
+  #reportIdentity { color:#8b97a3; margin-right:auto; }
+  #clinicalReports h4 { margin:0 0 8px; color:#9eabbc; font-size:12px; }
+  #clinicalBody { height:220px; min-height:100px; padding:0 10px 10px; overflow:auto; }
+  #clinicalBody[hidden] { display:none; }
+  .clinical-page[hidden] { display:none; }
+  .report-columns { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:18px; }
+  .clinical-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; user-select:text; }
+  #reportDate { padding:0 0 8px; color:#a1b5cb; }
+  #clinicalHint { color:#d0ac6c; padding:0 0 8px; }
+  #reportHeight { width:85px; } #viewer { min-height:0; } #planes { min-height:160px; flex:0 1 auto; max-height:68vh; }
+  @media(max-width:1100px){.report-columns{grid-template-columns:1fr;} }
+  #maskList { max-height:210px;overflow:auto; } #labelList { max-height:240px;overflow:auto; }
+  .label-tools { display:flex;gap:4px;flex-wrap:wrap;margin:6px 0; } .label-tools input,.label-tools select { background:#0e1116;color:#d7dde5;border:1px solid #30363d;padding:4px;max-width:150px; }
+  .label-row { display:flex;align-items:center;gap:6px;padding:4px;border:1px solid transparent; } .label-row.selected { border-color:#1f6feb;background:#15233a; } .label-row .label-select { flex:1;text-align:left;overflow-wrap:anywhere; } .label-swatch { width:13px;height:13px;flex:0 0 13px;border-radius:3px; } #labelPager { padding:4px;color:#9aa7b4; }
+</style>
+</head>
+<body>
+  <header id="toolbar">
+    <div class="brand" id="projectBrand">Segmentation QC 3.0.0</div>
+    <div class="load-group">
+      <button id="btnLoadRoot">① 加载单个数据集</button>
+      <button id="btnLoadImage">Image 目录</button>
+      <button id="btnLoadRoi">ROI 目录</button>
+      <button id="btnLoadXlsx">患者信息.xlsx</button>
+      <button id="btnColMap">列映射</button>
+      <button id="btnReport">匹配报告</button>
+    </div>
+    <div class="adjust-group">
+      <label title="显示灰度范围的宽度，必须大于0">窗宽<input type="range" id="windowWidth" min="0.001" max="1" step="any" value="1" disabled><input type="number" id="windowWidthValue" aria-label="窗宽数值" min="0" step="any" value="1" style="width:85px" disabled></label>
+      <label title="显示灰度范围的中心值，采用影像缩放后的灰度">窗位<input type="range" id="windowLevel" min="0" max="1" step="any" value="0.5" disabled><input type="number" id="windowLevelValue" aria-label="窗位数值" step="any" value="0.5" style="width:85px" disabled></label><button id="btnResetWindow" title="恢复当前序列全灰度范围的自动初始窗宽窗位" disabled>重置窗宽窗位</button>
+      <label>ROI透明度<input type="range" id="roiAlpha" min="0" max="0.9" step="0.05" value="0.45"></label>
+      <label class="contour-tip"><input type="checkbox" id="contourMode"> 轮廓模式</label>
+      <button id="btnResetView">复位视图</button>
+      <button id="btnLinkViews" aria-pressed="false" title="开启后显示交叉定位线，点击图像可定位另外两个视图">三视图联动：关</button>
+    </div>
+    <div class="export-group">
+      <button id="btnExport">导出检查清单 CSV</button>
+      <button id="btnImportCsv">导入检查清单</button>
+      <button id="btnConfig">项目配置</button><input type="file" id="fileConfig" accept=".json,application/json" hidden><button id="btnBackup">备份 JSON</button><button id="btnRestore">恢复 JSON</button>
+    </div>
+    <input type="file" id="fileRoot" webkitdirectory directory multiple style="display:none">
+    <input type="file" id="fileImage" webkitdirectory directory multiple style="display:none">
+    <input type="file" id="fileRoi" webkitdirectory directory multiple style="display:none">
+    <input type="file" id="fileXlsx" accept=".xlsx" style="display:none">
+    <input type="file" id="fileBackup" accept=".json" style="display:none">
+    <input type="file" id="fileCsv" accept=".csv,.xlsx" style="display:none">
+  </header>
+
+  <main>
+    <aside id="patientPanel">
+      <input id="searchBox" placeholder="搜索检查号 / 姓名 / ID">
+      <div id="filterBtns">
+        <button data-f="all" class="active">全部</button>
+        <button data-f="ok">全部通过</button>
+        <button data-f="bad">需修改</button>
+        <button data-f="todo">不确定</button><button data-f="unreviewed">尚未完成</button><button data-f="pending">历史待核验</button>
+        <button data-f="unmatched">未匹配</button>
+      </div>
+      <div id="patientList"><div class="empty-tip">请先加载 Image / ROI / 患者信息.xlsx</div></div>
+      <div id="statBox"></div><div id="saveState" role="status" style="padding:8px">尚未加载数据</div>
+    </aside>
+
+    <section id="viewer">
+      <div id="seqBar">
+        <label>序列 <select id="seqSelect"></select></label>
+        <span id="loadState" role="status">尚未加载影像</span><span id="hint">滚轮=切层 · 拖拽=平移 · Ctrl+滚轮=缩放 · 双击=复位 · 1/2/3=判定 · ←→=换患者 · 空格=下一个未标注</span>
+      </div>
+      <div id="planes">
+        <div class="plane"><div class="plane-title">横断 Axial <span class="sliceinfo"></span></div><div class="plane-frame"><canvas data-plane="axial" width="400" height="400"></canvas><span class="orientation-marker edge-top"></span><span class="orientation-marker edge-bottom"></span><span class="orientation-marker edge-left"></span><span class="orientation-marker edge-right"></span></div><input type="range" class="sliceSlider" data-plane="axial" min="0" max="1" value="0"></div>
+        <div class="plane"><div class="plane-title">冠状 Coronal <span class="sliceinfo"></span></div><div class="plane-frame"><canvas data-plane="coronal" width="400" height="400"></canvas><span class="orientation-marker edge-top"></span><span class="orientation-marker edge-bottom"></span><span class="orientation-marker edge-left"></span><span class="orientation-marker edge-right"></span></div><input type="range" class="sliceSlider" data-plane="coronal" min="0" max="1" value="0"></div>
+        <div class="plane"><div class="plane-title">矢状 Sagittal <span class="sliceinfo"></span></div><div class="plane-frame"><canvas data-plane="sagittal" width="400" height="400"></canvas><span class="orientation-marker edge-top"></span><span class="orientation-marker edge-bottom"></span><span class="orientation-marker edge-left"></span><span class="orientation-marker edge-right"></span></div><input type="range" class="sliceSlider" data-plane="sagittal" min="0" max="1" value="0"></div>
+      </div>
+      <section id="clinicalReports" aria-label="患者报告">
+        <div class="report-toolbar"><strong>患者报告</strong><span id="reportIdentity">未选择检查号</span>
+          <span id="configuredReportTabs"></span>
+          <label>高度 <input type="range" id="reportHeight" aria-label="报告区高度" min="100" max="420" value="220"></label><button id="btnCollapseReports" aria-expanded="true">收起报告</button>
+        </div>
+        <div id="clinicalBody"><div id="clinicalHint">请加载患者信息.xlsx</div><div id="reportDate"></div>
+          <div id="configuredReports" class="report-columns"></div>
+        </div>
+      </section>
+    </section>
+
+    <aside id="infoPanel">
+      <div id="patientMeta"><div class="empty-tip">未选择患者</div></div>
+      <div id="reviewProgress" role="status">尚未选择病例</div>
+      <div id="maskPanel">
+        <h4>掩码（0）</h4>
+        <div class="mask-bar">
+          <button id="btnMaskAll">全显示</button>
+          <button id="btnMaskNone">全隐藏</button>
+        </div>
+        <button id="btnConfirmUnits" hidden style="white-space:normal;margin:6px;color:#ffcf70">掩码未声明单位：数值网格一致，确认沿用影像单位显示</button>
+        <div id="maskList"><div class="empty-tip">当前患者无掩码</div></div>
+        <section id="labelPanel" hidden><div class="label-tools"><input id="labelSearch" placeholder="搜索标签编号/名称/分组" aria-label="搜索标签"><select id="labelFilterStatus" aria-label="标签筛选"><option value="all">全部标签</option><option value="current">当前层出现</option><option value="unreviewed">未完成</option><option value="bad">需修改</option><option value="uncertain">不确定</option></select></div>
+          <div class="label-tools"><button id="btnLabelsAll">标签全显示</button><button id="btnLabelsNone">标签全隐藏</button><button id="btnLabelOnly">仅显示选中</button><button id="btnLabelNames">导入标签名称JSON</button><input type="file" id="fileLabelNames" accept=".json" hidden></div>
+          <div id="labelList"></div><div id="labelPager"></div><button id="btnLabelPrev">上一页</button><button id="btnLabelNext">下一页</button>
+        </section>
+      </div>
+      <section id="annotBox" aria-label="当前掩码审核">
+        <div class="review-heading">正在审核 <strong id="selectedMaskName">未选择掩码</strong></div>
+        <div id="maskReviewHint" role="status"></div>
+        <div class="annot-status" role="group" aria-label="判断结果">
+          <button data-s="unreviewed">未审核</button><button data-s="ok">✓ 通过</button><button data-s="bad">需修改</button><button data-s="uncertain">不确定</button>
+        </div>
+        <div class="field-label">问题类型 <span>可多选</span></div><div id="issueChips" role="group" aria-label="问题类型"></div>
+        <label class="field-label" for="noteInput">问题描述</label>
+        <textarea id="noteInput" placeholder="例如：上段部分区域未覆盖，局部边界偏向肠腔内"></textarea>
+        <label class="field-label" for="requestInput">建议修改</label>
+        <textarea id="requestInput" placeholder="例如：补全上段遗漏部分，沿外壁调整边界"></textarea>
+        <div class="location-toolbar"><label for="issuePlane">问题位置</label><select id="issuePlane"><option value="axial">横断面</option><option value="coronal">冠状面</option><option value="sagittal">矢状面</option></select><button id="btnRecordLayer">记录当前层</button></div>
+        <div id="locationList"></div>
+        <div class="review-actions"><button id="btnSaveAnnot">保存</button><button id="btnSaveNext">保存并下一项</button></div>
+        <button id="btnNextCase">下一个病例</button>
+        <details id="legacyFileReview" hidden><summary>旧版文件级反馈（仅作参考）</summary><div id="legacyFileText"></div></details>
+        <details id="legacyReview"><summary>旧版病例级反馈（仅作参考）</summary><div id="legacyText"></div></details>
+      </section>
+    </aside>
+  </main>
+
+  <div id="reportModal" class="modal hidden"><div class="modal-box">
+    <h3>患者匹配报告</h3>
+    <div id="reportContent"></div>
+    <button id="btnCloseReport">关闭</button>
+  </div></div>
+
+  <div id="colMapModal" class="modal hidden"><div class="modal-box">
+    <h3>列映射（患者信息.xlsx）</h3>
+    <div class="colmap-grid" id="colMapGrid"></div>
+    <button id="btnSaveColMap">保存并重新匹配</button>
+    <button id="btnCloseColMap">取消</button>
+  </div></div>
+
+  <div id="toast"></div>
+
+  
+  
+
+
+
+<div id="configModal" class="modal hidden"><div class="modal-box"><h3>项目配置</h3><p>请在加载数据前设置。导入后会保存在本浏览器；配置只包含字段和选项，不包含患者报告。</p><div id="configSummary"></div><p><button id="btnImportConfig">导入配置 JSON</button> <button id="btnExportConfig">导出当前配置</button> <button id="btnResetConfig">恢复默认配置</button> <button id="btnCloseConfig">关闭</button></p></div></div>
+<script>window.ROIQCDefaults={
+  "configVersion": 1,
+  "title": "Segmentation QC Viewer",
+  "fields": [
+    {
+      "id": "name",
+      "label": "病人姓名",
+      "aliases": [
+        "病人姓名",
+        "患者姓名",
+        "姓名",
+        "Name",
+        "name"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "id",
+      "label": "病人编号",
+      "aliases": [
+        "病人编号",
+        "病人ID",
+        "病人id",
+        "ID",
+        "id",
+        "PatientID",
+        "Patient ID"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "checkno",
+      "label": "检查号",
+      "aliases": [
+        "放射编号",
+        "检查号",
+        "检查号码",
+        "Accession",
+        "accession",
+        "AccessionNumber"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "her2",
+      "label": "附加分型",
+      "aliases": [
+        "三分类",
+        "her2",
+        "分型",
+        "免疫组化"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "ctStage",
+      "label": "CT阶段",
+      "aliases": [
+        "CT阶段"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "report",
+      "label": "影像表现",
+      "aliases": [
+        "影像学表现",
+        "影像表现",
+        "影像所见",
+        "报告描述",
+        "报告",
+        "Report",
+        "影像描述",
+        "描述",
+        "所见"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "diag",
+      "label": "影像诊断",
+      "aliases": [
+        "影像学诊断",
+        "影像诊断",
+        "诊断意见",
+        "诊断",
+        "Diagnosis",
+        "印象",
+        "结论",
+        "诊断结论"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "imagingDate",
+      "label": "影像检查日期",
+      "aliases": [
+        "检查时间",
+        "影像检查日期",
+        "检查日期",
+        "影像日期"
+      ],
+      "type": "date"
+    },
+    {
+      "id": "pathologyDate",
+      "label": "病理日期",
+      "aliases": [
+        "病理登记时间",
+        "病理日期",
+        "病理报告日期"
+      ],
+      "type": "date"
+    },
+    {
+      "id": "pathology",
+      "label": "病理报告",
+      "aliases": [
+        "病理报告",
+        "病理诊断",
+        "病理结果"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "histology",
+      "label": "组织学类型",
+      "aliases": [
+        "组织学类型"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "pathologyGross",
+      "label": "病理大体描述",
+      "aliases": [
+        "病理大体描述"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "pathologyConclusion",
+      "label": "病理诊断结论",
+      "aliases": [
+        "病理诊断结论"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "surgeryDate",
+      "label": "手术日期",
+      "aliases": [
+        "手术日期"
+      ],
+      "type": "date"
+    },
+    {
+      "id": "surgery",
+      "label": "手术报告",
+      "aliases": [
+        "手术报告",
+        "手术记录",
+        "手术记录全文"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "specimen",
+      "label": "取材部位",
+      "aliases": [
+        "取材部位",
+        "标本部位"
+      ],
+      "type": "text"
+    },
+    {
+      "id": "procedure",
+      "label": "术式",
+      "aliases": [
+        "术式",
+        "手术名称"
+      ],
+      "type": "text"
+    }
+  ],
+  "reports": [
+    {
+      "id": "imaging",
+      "label": "影像报告",
+      "dateField": "imagingDate",
+      "fields": [
+        "report",
+        "diag"
+      ]
+    },
+    {
+      "id": "pathology",
+      "label": "病理报告",
+      "dateField": "pathologyDate",
+      "fields": [
+        "histology",
+        "pathologyGross",
+        "pathologyConclusion",
+        "pathology",
+        "specimen"
+      ]
+    },
+    {
+      "id": "surgery",
+      "label": "手术报告",
+      "dateField": "surgeryDate",
+      "fields": [
+        "surgery",
+        "procedure"
+      ]
+    }
+  ],
+  "summary": {
+    "inlineField": "ctStage",
+    "belowFields": [
+      "histology"
+    ]
+  },
+  "issues": [
+    {
+      "id": "漏标",
+      "label": "漏标"
+    },
+    {
+      "id": "过分割",
+      "label": "过分割"
+    },
+    {
+      "id": "欠分割",
+      "label": "欠分割"
+    },
+    {
+      "id": "边界偏移",
+      "label": "边界偏移"
+    },
+    {
+      "id": "误标其他结构",
+      "label": "误标其他结构"
+    },
+    {
+      "id": "其他",
+      "label": "其他"
+    }
+  ],
+  "directories": {
+    "image": [
+      "image",
+      "images",
+      "img",
+      "影像",
+      "原图",
+      "原始图像"
+    ],
+    "roi": [
+      "roi",
+      "rois",
+      "mask",
+      "masks",
+      "label",
+      "labels",
+      "seg",
+      "segs",
+      "掩码",
+      "分割",
+      "label_v",
+      "gt",
+      "gold"
+    ]
+  },
+  "labels": {}
+};</script>
+<script>/* Configuration is data only. No scripts, templates or geometry overrides. */
+(function(global){'use strict';
+const builtin=typeof module!=='undefined'&&module.exports?require('./default.json'):global.ROIQCDefaults;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const safe=id=>typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=100&&!['__proto__','prototype','constructor'].includes(id);
+function keys(x,allowed){if(!object(x)||Object.keys(x).some(k=>!allowed.includes(k)))throw Error('配置包含未知字段或危险键');}
+function text(x){if(typeof x!=='string'||!x.trim()||x.length>500)throw Error('配置文字不能为空且不能过长');}
+function list(x){if(!Array.isArray(x)||x.length>500)throw Error('配置列表无效');}
+function unique(items){if(new Set(items).size!==items.length)throw Error('配置标识重复');}
+function validate(input){
+ keys(input,['configVersion','title','fields','reports','summary','issues','directories','labels']);
+ if(input.configVersion!==1)throw Error('不支持的配置版本');text(input.title);
+ list(input.fields);const ids=[];
+ for(const f of input.fields){keys(f,['id','label','aliases','type']);if(!safe(f.id)||!['text','date'].includes(f.type))throw Error('字段标识或类型无效');text(f.label);list(f.aliases);f.aliases.forEach(text);unique(f.aliases);ids.push(f.id);}unique(ids);
+ for(const id of ['name','id','checkno'])if(!ids.includes(id))throw Error('必须保留身份字段 '+id);
+ const ref=id=>{if(!ids.includes(id))throw Error('引用了未定义字段 '+id);};
+ list(input.reports);if(!input.reports.length)throw Error('至少保留一个报告分组');
+ const groups=[];for(const r of input.reports){keys(r,['id','label','dateField','fields']);if(!safe(r.id))throw Error('报告分组标识无效');text(r.label);list(r.fields);r.fields.forEach(ref);unique(r.fields);if(r.dateField!=null)ref(r.dateField);groups.push(r.id);}unique(groups);
+ keys(input.summary,['inlineField','belowFields']);if(input.summary.inlineField!=null)ref(input.summary.inlineField);list(input.summary.belowFields);input.summary.belowFields.forEach(ref);unique(input.summary.belowFields);
+ list(input.issues);const issueIds=[];for(const i of input.issues){keys(i,['id','label']);if(!safe(i.id))throw Error('问题类型标识无效');text(i.label);issueIds.push(i.id);}unique(issueIds);
+ keys(input.directories,['image','roi']);const all=[];for(const role of ['image','roi']){list(input.directories[role]);if(!input.directories[role].length)throw Error('目录角色不能为空');for(const name of input.directories[role]){text(name);if(/[\\/]/.test(name)||name!==name.trim())throw Error('目录名称无效');all.push(name.toLowerCase());}}unique(all);
+ if(!object(input.labels))throw Error('标签配置无效');for(const [file,entries]of Object.entries(input.labels)){if(!safe(file)||!object(entries))throw Error('标签文件标识无效');for(const [v,entry]of Object.entries(entries)){if(!Number.isSafeInteger(Number(v))||Number(v)<=0||String(Number(v))!==v)throw Error('标签值无效');keys(entry,['name','group','color']);text(entry.name);if(entry.group!=null&&typeof entry.group!=='string')throw Error('标签分组无效');if(entry.color!=null&&(!Array.isArray(entry.color)||entry.color.length!==3||entry.color.some(x=>!Number.isInteger(x)||x<0||x>255)))throw Error('颜色须为三个 0–255 整数');}}
+ return clone(input);
+}
+const api={defaults:()=>clone(builtin),validate,safe};if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.ROIQCConfig=api;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Pure module; explicit Node dependencies, shared browser API. */
+(function(global){'use strict';
+const node=typeof module!=='undefined'&&module.exports;
+  async function gunzip(input) {
+    const buf = input instanceof Uint8Array ? input : new Uint8Array(input);
+    // gzip 魔数 0x1f 0x8b
+    if (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b) {
+      const ds = new DecompressionStream('gzip');
+      const stream = new Blob([buf]).stream().pipeThrough(ds);
+      const ab = await new Response(stream).arrayBuffer();
+      return new Uint8Array(ab);
+    }
+    return buf; // 非 gzip，原样返回（纯 .nii）
+  }
+
+  // ============================ zip（用于 xlsx）============================
+  function findEOCD(buf) {
+    const sig = [0x50, 0x4b, 0x05, 0x06];
+    for (let i = buf.length - 22; i >= 0; i--) {
+      let ok = true;
+      for (let j = 0; j < 4; j++) { if (buf[i + j] !== sig[j]) { ok = false; break; } }
+      if (ok) return i;
+    }
+    return -1;
+  }
+
+  async function unzip(input) {
+    const buf = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const eocd = findEOCD(buf);
+    if (eocd < 0) throw new Error('不是有效的 zip/xlsx 文件');
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const cdOffset = dv.getUint32(eocd + 16, true);
+    const cdSize = dv.getUint32(eocd + 12, true);
+    const out = {};
+    let p = cdOffset;
+    const end = cdOffset + cdSize;
+    while (p < end) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break; // central file header 签名
+      const method = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const commentLen = dv.getUint16(p + 32, true);
+      const localOffset = dv.getUint32(p + 42, true);
+      let name = '';
+      for (let k = 0; k < nameLen; k++) name += String.fromCharCode(buf[p + 46 + k]);
+      // 定位 local file header 中的数据
+      const lNameLen = dv.getUint16(localOffset + 26, true);
+      const lExtraLen = dv.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const data = buf.subarray(dataStart, dataStart + compSize);
+      if (method === 0) {
+        out[name] = data;
+      } else if (method === 8) {
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([data]).stream().pipeThrough(ds);
+        const ab = await new Response(stream).arrayBuffer();
+        out[name] = new Uint8Array(ab);
+      } else {
+        out[name] = data; // 不支持的压缩方式，原样保留
+      }
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    return out;
+  }
+
+  // ============================ xlsx 解析 =================================
+
+const api={gunzip,unzip};if(node)module.exports=api;else global.ROIQC=Object.assign(global.ROIQC||{},api);
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Pure module; explicit Node dependencies, shared browser API. */
+(function(global){'use strict';
+const node=typeof module!=='undefined'&&module.exports;
+const {unzip}=node?require('../io/compression.js'):global.ROIQC;
+  function decodeEntities(s) {
+    return String(s).replace(/&(#x[0-9a-f]+|#[0-9]+|amp|lt|gt|quot|apos);/gi,(all,key)=>{
+      if(key[0]==='#'){const hex=key[1].toLowerCase()==='x',n=parseInt(key.slice(hex?2:1),hex?16:10);return n>=0&&n<=0x10ffff?String.fromCodePoint(n):all;}
+      return ({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"})[key]||all;
+    });
+  }
+  function unprefixXml(xml) { return xml.replace(/<(\/?)[A-Za-z_][\w.-]*:/g,'<$1'); }
+
+  function parseSharedStrings(xml) {
+    xml=unprefixXml(xml);
+    const arr = [];
+    const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
+    let m;
+    while ((m = siRe.exec(xml))) {
+      const inner = m[1];
+      let text = '';
+      const tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
+      let tm;
+      while ((tm = tRe.exec(inner))) text += tm[1];
+      arr.push(decodeEntities(text));
+    }
+    return arr;
+  }
+
+  function colToIndex(col) {
+    let n = 0;
+    for (const ch of col) n = n * 26 + (ch.charCodeAt(0) - 64);
+    return n - 1;
+  }
+
+  function parseSheet(xml, shared) {
+    xml=unprefixXml(xml);
+    const rows = [];
+    const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+    let rm;
+    while ((rm = rowRe.exec(xml))) {
+      const rowInner = rm[1];
+      const cells = {};
+      const cRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+      let cm;
+      while ((cm = cRe.exec(rowInner))) {
+        const attrs = cm[1] || '';
+        const content = cm[2] || '';
+        const rM = /r="([A-Z]+)(\d+)"/.exec(attrs);
+        if (!rM) continue;
+        const col = colToIndex(rM[1]);
+        const tM = /t="([^"]+)"/.exec(attrs);
+        const t = tM ? tM[1] : 'n';
+        let value = null;
+        if (t === 's') {
+          const vM = /<v>([\s\S]*?)<\/v>/.exec(content);
+          if (vM) {
+            const idx = parseInt(vM[1], 10);
+            value = shared[idx] !== undefined ? shared[idx] : '';
+          }
+        } else if (t === 'inlineStr') {
+          value=[...content.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(m=>decodeEntities(m[1])).join('');
+        } else {
+          const vM = /<v>([\s\S]*?)<\/v>/.exec(content);
+          value = vM ? decodeEntities(vM[1]) : '';
+        }
+        cells[col] = value;
+      }
+      const maxCol = Object.keys(cells).reduce((a, b) => Math.max(a, +b), -1);
+      const rowArr = new Array(maxCol + 1);
+      for (const k in cells) rowArr[+k] = cells[k];
+      rows.push(rowArr);
+    }
+    return rows;
+  }
+
+  async function parseXlsx(arrayBuffer) {
+    const files = await unzip(arrayBuffer);
+    let shared = [];
+    const ssKey = Object.keys(files).find((k) => /sharedStrings\.xml$/i.test(k));
+    if (ssKey) shared = parseSharedStrings(new TextDecoder().decode(files[ssKey]));
+    const sheetKeys = Object.keys(files)
+      .filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+      .sort((a, b) => {
+        const na = +a.match(/sheet(\d+)/i)[1];
+        const nb = +b.match(/sheet(\d+)/i)[1];
+        return na - nb;
+      });
+    let sheetKey = sheetKeys.find((k) => /sheet1\.xml$/i.test(k)) || sheetKeys[0];
+    if (!sheetKey) throw new Error('xlsx 中未找到工作表');
+    const sheetXml = new TextDecoder().decode(files[sheetKey]);
+    const matrix = parseSheet(sheetXml, shared);
+    const headers = matrix[0] || [];
+    const dataRows = matrix.slice(1).filter((r) => r && r.some((c) => c !== undefined && String(c).trim() !== ''));
+    return { headers, dataRows, matrix };
+  }
+
+  // ============================ NIfTI 解析 ================================
+
+const api={parseXlsx,parseSharedStrings,parseSheet};if(node)module.exports=api;else global.ROIQC=Object.assign(global.ROIQC||{},api);
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Pure module; explicit Node dependencies, shared browser API. */
+(function(global){'use strict';
+const node=typeof module!=='undefined'&&module.exports;
+  function readGeometry(dv, le, pixdim) {
+    const qformCode = dv.getInt16(252, le), sformCode = dv.getInt16(254, le);
+    const units = dv.getUint8(123) & 7;
+    const unitScale = {1:1000, 2:1, 3:0.001}[units];
+    let affine = null, source = '', geometryError = '';
+    if (sformCode > 0) {
+      affine = [280,296,312].map((o) => [0,4,8,12].map((i) => dv.getFloat32(o+i, le)));
+      source = 'sform';
+    } else if (qformCode > 0) {
+      let b = dv.getFloat32(256,le), c = dv.getFloat32(260,le), d = dv.getFloat32(264,le);
+      const norm = b*b+c*c+d*d;
+      let a;
+      if (norm > 1-1e-7) { const scale = Math.sqrt(norm); b/=scale;c/=scale;d/=scale;a=0; }
+      else a = Math.sqrt(1-norm);
+      const rotation = [[a*a+b*b-c*c-d*d,2*(b*c-a*d),2*(b*d+a*c)],
+        [2*(b*c+a*d),a*a+c*c-b*b-d*d,2*(c*d-a*b)],
+        [2*(b*d-a*c),2*(c*d+a*b),a*a+d*d-c*c-b*b]];
+      const scale = [Math.abs(pixdim[1]),Math.abs(pixdim[2]),Math.abs(pixdim[3])*(pixdim[0]<0?-1:1)];
+      affine = rotation.map((row,i)=>row.map((v,j)=>v*scale[j]).concat(dv.getFloat32(268+4*i,le)));
+      source = 'qform';
+    }
+    const rawAffine=affine?affine.map(row=>row.slice()):null;
+    if (!affine) geometryError = '缺少有效 qform/sform，空间方向未知';
+    else if (!unitScale) geometryError = '空间单位未知，无法验证 mm 几何';
+    if (affine && unitScale) affine = affine.map(row=>row.map(v=>v*unitScale));
+    const spacing = affine ? [0,1,2].map(j=>Math.hypot(...affine.map(row=>row[j]))) : pixdim.slice(1,4).map(v=>Math.abs(v));
+    if (affine) {
+      const [r,s,t]=affine;
+      const det=r[0]*(s[1]*t[2]-s[2]*t[1])-r[1]*(s[0]*t[2]-s[2]*t[0])+r[2]*(s[0]*t[1]-s[1]*t[0]);
+      if (!affine.flat().every(Number.isFinite) || !spacing.every(v=>v>0) || !Number.isFinite(det) || Math.abs(det)<1e-12) geometryError='无效或退化的空间变换';
+      // A rectangular canvas cannot represent a sheared sampling grid correctly.
+      for(let i=0;i<3;i++) for(let j=i+1;j<3;j++) {
+        const dot=affine.reduce((sum,row)=>sum+row[i]*row[j],0)/(spacing[i]*spacing[j]);
+        if (Math.abs(dot)>1e-4) geometryError='空间变换含剪切，本工具不支持直接显示';
+      }
+    }
+    return {affine, rawAffine, spacing, qformCode, sformCode, geometrySource:source, geometryError, units, unitScale};
+  }
+  function compareGeometry(image, mask, toleranceMm = 0.01, allowMissingMaskUnits = false) {
+    if (image.dims.join() !== mask.dims.join()) return {ok:false, reason:'维度不符：掩码 '+mask.dims.join('×')+' ≠ 影像 '+image.dims.join('×')};
+    const missingUnits=mask.units===0 && mask.geometryError==='空间单位未知，无法验证 mm 几何' && !!image.unitScale;
+    if (image.geometryError || (mask.geometryError && !missingUnits) || !image.affine || !mask.affine) return {ok:false,reason:'空间几何无法确认：'+(image.geometryError || mask.geometryError || '无 affine')};
+    const maskAffine=missingUnits?mask.rawAffine.map(row=>row.map(v=>v*image.unitScale)):mask.affine;
+    const imageCode=image.geometrySource==='sform'?image.sformCode:image.qformCode;
+    const maskCode=mask.geometrySource==='sform'?mask.sformCode:mask.qformCode;
+    const codeWarning=imageCode!==maskCode
+      ? '空间参考代码不同（影像'+image.geometrySource+'='+imageCode+'，掩码'+mask.geometrySource+'='+maskCode+'）；'+(missingUnits?'数值网格一致，仍需确认单位':'实际几何一致，已允许叠加')
+      : '';
+    // Form codes describe reference-space semantics. Validate the actual physical mapping before
+    // treating a code difference as a warning. Unit basis probes also cover singleton dimensions.
+    for(let axis=0;axis<3;axis++) {
+      const delta=image.affine.map((row,i)=>row[axis]-maskAffine[i][axis]);
+      if(Math.hypot(...delta)>toleranceMm)return {ok:false,reason:'空间几何不一致（方向/间距）'};
+    }
+    for(const x of [0,image.dims[0]-1]) for(const y of [0,image.dims[1]-1]) for(const z of [0,image.dims[2]-1]) {
+      const v=[x,y,z,1];
+      const delta=image.affine.map((row,i)=>row.reduce((s,a,j)=>s+(a-maskAffine[i][j])*v[j],0));
+      if(Math.hypot(...delta)>toleranceMm) return {ok:false,reason:'空间几何不一致（原点/方向/间距，容差 '+toleranceMm+' mm）'};
+    }
+    if(missingUnits && !allowMissingMaskUnits)return {ok:false,requiresUnitConfirmation:true,reason:'掩码未声明单位；数值网格与影像一致，需确认沿用影像单位',warning:codeWarning};
+    return {ok:true,reason:'',inheritedUnits:missingUnits,warning:codeWarning};
+  }
+
+  // Display-only voxel permutation/flips. NIfTI affine is RAS; Canvas rows increase downwards.
+  // Matches the user's ITK-SNAP preferences: right shown left, anterior shown left.
+  // ITK-SNAP uses the closest anatomical voxel axes for its native slice views:
+  // https://github.com/pyushkevich/itksnap/blob/master/Logic/Common/ImageCoordinateGeometry.cxx
+  function makeDisplayGeometry(vol, plane, slice) {
+    if(!vol.affine || vol.affine.length!==3 || !vol.affine.flat().every(Number.isFinite))throw Error('缺少有效空间方向，不能显示为解剖视图');
+    const worldToSource=[],sourceSign=[],spacing=[];
+    let oblique=false;
+    for(let src=0;src<3;src++) {
+      const vector=vol.affine.map(row=>row[src]),length=Math.hypot(...vector);
+      const max=Math.max(...vector.map(Math.abs));
+      // Tie breaking visits the diagonal first, matching the reference viewer.
+      let world=-1;
+      for(let off=0;off<3;off++){const k=(src+off)%3;if(Math.abs(vector[k])===max){world=k;break;}}
+      if(!(length>0) || worldToSource[world]!=null)throw Error('空间方向轴不明确，不能可靠显示解剖视图');
+      worldToSource[world]=src;sourceSign[world]=Math.sign(vector[world]);spacing[src]=length;
+      if(max/length<1-1e-6)oblique=true;
+    }
+    const def={axial:{horizontal:0,vertical:1,normal:2,left:'R',right:'L',top:'A',bottom:'P'},
+      coronal:{horizontal:0,vertical:2,normal:1,left:'R',right:'L',top:'S',bottom:'I'},
+      sagittal:{horizontal:1,vertical:2,normal:0,left:'A',right:'P',top:'S',bottom:'I'}}[plane];
+    if(!def)throw Error('未知视图');
+    const h=worldToSource[def.horizontal],v=worldToSource[def.vertical],n=worldToSource[def.normal];
+    const W=vol.dims[h],H=vol.dims[v],N=vol.dims[n];
+    const hStep=-sourceSign[def.horizontal],vStep=-sourceSign[def.vertical];
+    const hStart=hStep>0?0:W-1,vStart=vStep>0?0:H-1;
+    const fixed=Math.max(0,Math.min(N-1,Math.trunc(slice)||0));
+    const stride=[1,vol.dims[0],vol.dims[0]*vol.dims[1]];
+    const base=hStart*stride[h]+vStart*stride[v]+fixed*stride[n];
+    const dx=hStep*stride[h],dy=vStep*stride[v];
+    return {W,H,N,sliceAxis:n,spacing:[spacing[h],spacing[v]],oblique,
+      edgeLabels:{left:def.left,right:def.right,top:def.top,bottom:def.bottom},
+      getIdx:(x,y)=>base+x*dx+y*dy,
+      getVoxel:(x,y)=>{const ijk=[0,0,0];ijk[h]=hStart+x*hStep;ijk[v]=vStart+y*vStep;ijk[n]=fixed;return ijk;}};
+  }
+
+
+const api={readGeometry,compareGeometry,makeDisplayGeometry};if(node)module.exports=api;else global.ROIQC=Object.assign(global.ROIQC||{},api);
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Pure module; explicit Node dependencies, shared browser API. */
+(function(global){'use strict';
+const node=typeof module!=='undefined'&&module.exports;
+const {gunzip}=node?require('../io/compression.js'):global.ROIQC;
+const {readGeometry}=node?require('./geometry.js'):global.ROIQC;
+  async function parseNii(arrayBuffer) {
+    let buf = new Uint8Array(arrayBuffer);
+    buf = await gunzip(buf);
+    if (buf.length < 352) throw new Error('NIfTI 文件头不完整');
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    let le = true;
+    const sizeofHdr = dv.getInt32(0, true);
+    if (sizeofHdr !== 348) {
+      const be = dv.getInt32(0, false);
+      if (be === 348) le = false;
+      else if (sizeofHdr === 0x15c) le = false; // 348 的大端表示
+      else throw new Error('不是有效的 NIfTI 文件 (sizeof_hdr=' + sizeofHdr + ')');
+    }
+    const dims = [];
+    for (let i = 0; i < 8; i++) dims.push(dv.getInt16(40 + i * 2, le));
+    const datatype = dv.getInt16(70, le);
+    const bitpix = dv.getInt16(72, le);
+    const pixdim = [];
+    for (let i = 0; i < 8; i++) pixdim.push(dv.getFloat32(76 + i * 4, le));
+    const voxOffset = Math.round(dv.getFloat32(108, le));
+    const sclSlope = dv.getFloat32(112, le);
+    const sclInter = dv.getFloat32(116, le);
+    const calMin = dv.getFloat32(124, le);
+    const calMax = dv.getFloat32(128, le);
+    const nx = dims[1], ny = dims[2], nz = dims[3];
+    const count = nx * ny * nz;
+    if (dims[0] < 3 || dims[0] > 7 || dims.slice(4, dims[0] + 1).some((n) => n > 1)) throw new Error('仅支持单个三维 3D NIfTI，请先拆分 4D 数据');
+    if (![nx, ny, nz].every((n) => Number.isInteger(n) && n > 0) || !Number.isSafeInteger(count)) throw new Error('无效的 NIfTI 维度');
+    if (String.fromCharCode(...buf.subarray(344, 347)) !== 'n+1') throw new Error('仅支持单文件 NIfTI-1 (n+1)');
+    const expectedBits = {2:8,4:16,8:32,16:32,64:64,256:8,512:16,768:32}[datatype];
+    if (!expectedBits || bitpix !== expectedBits) throw new Error('不支持或不一致的 datatype/bitpix');
+    if (!Number.isFinite(voxOffset) || voxOffset < 352 || voxOffset % (bitpix / 8) || voxOffset + count * bitpix / 8 > buf.length) throw new Error('NIfTI 数据截断或 vox_offset 无效');
+    let data;
+    const bytes = bitpix / 8;
+    if (le) {
+      const base = buf.byteOffset + voxOffset;
+      switch (datatype) {
+        case 2: data = new Uint8Array(buf.buffer, base, count); break;
+        case 4: data = new Int16Array(buf.buffer, base, count); break;
+        case 8: data = new Int32Array(buf.buffer, base, count); break;
+        case 16: data = new Float32Array(buf.buffer, base, count); break;
+        case 32: { // DT_COMPLEX: 2×float32/体素 → 取实部
+          const cf = new Float32Array(buf.buffer, base, count * 2);
+          data = new Float32Array(count);
+          for (let i = 0; i < count; i++) data[i] = cf[i * 2];
+          break;
+        }
+        case 64: data = new Float64Array(buf.buffer, base, count); break; // DT_DOUBLE
+        case 256: data = new Int8Array(buf.buffer, base, count); break;
+        case 512: data = new Uint16Array(buf.buffer, base, count); break;
+        case 768: data = new Uint32Array(buf.buffer, base, count); break;
+        default: throw new Error('不支持的 datatype=' + datatype + ' (bitpix=' + bitpix + ')');
+      }
+    } else {
+      const Ctor = datatype === 2 ? Uint8Array : datatype === 4 ? Int16Array : datatype === 8 ? Int32Array
+        : datatype === 16 ? Float32Array : datatype === 64 ? Float64Array : datatype === 256 ? Int8Array
+        : datatype === 512 ? Uint16Array : datatype === 768 ? Uint32Array : null;
+      if (!Ctor) throw new Error('不支持的 datatype=' + datatype);
+      data = new Ctor(count);
+      for (let i = 0; i < count; i++) {
+        const off = voxOffset + i * bytes;
+        if (datatype === 2) data[i] = buf[off];
+        else if (datatype === 256) data[i] = dv.getInt8(off);
+        else if (datatype === 4) data[i] = dv.getInt16(off, false);
+        else if (datatype === 8) data[i] = dv.getInt32(off, false);
+        else if (datatype === 16) data[i] = dv.getFloat32(off, false);
+        else if (datatype === 32) data[i] = dv.getFloat32(off, false); // complex 实部在前
+        else if (datatype === 64) data[i] = dv.getFloat64(off, false);
+        else if (datatype === 512) data[i] = dv.getUint16(off, false);
+        else if (datatype === 768) data[i] = dv.getUint32(off, false);
+      }
+    }
+    const geometry = readGeometry(dv, le, pixdim);
+    return { dims: [nx, ny, nz], pixdim, datatype, voxOffset, sclSlope, sclInter, calMin, calMax, data, count, littleEndian: le, ...geometry };
+  }
+
+
+const api={parseNii};if(node)module.exports=api;else global.ROIQC=Object.assign(global.ROIQC||{},api);
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Pure module; explicit Node dependencies, shared browser API. */
+(function(global){'use strict';
+const node=typeof module!=='undefined'&&module.exports;
+  function normalizeToken(s) {
+    const t = String(s == null ? '' : s).trim();
+    if (/^\d+$/.test(t)) return t.replace(/^0+(?=\d)/,'');
+    return t;
+  }
+
+  function computeMatches(imageFolders, roiFolders, xlsxData, colMap) {
+    const headers = xlsxData.headers || [];
+    const dataRows = xlsxData.dataRows || [];
+    const findIdx = (name) => {
+      if(name==null||name==='')return -1;
+      if (typeof name === 'number') return name;
+      const i = headers.findIndex((h) => h != null && String(h).trim() === String(name).trim());
+      return i;
+    };
+    const nameIdx = findIdx(colMap.name);
+    const idIdx = findIdx(colMap.id);
+    const checkIdx = findIdx(colMap.checkno);
+    const her2Idx = colMap.her2 != null ? findIdx(colMap.her2) : -1;
+    const reportIdx = colMap.report != null ? findIdx(colMap.report) : -1;
+    const diagIdx = colMap.diag != null ? findIdx(colMap.diag) : -1;
+
+    const rows = [];
+    dataRows.forEach((r, i) => {
+      const name = nameIdx >= 0 && r[nameIdx] != null ? String(r[nameIdx]).trim() : '';
+      const id = idIdx >= 0 && r[idIdx] != null ? String(r[idIdx]).trim() : '';
+      const check = checkIdx >= 0 && r[checkIdx] != null ? String(r[checkIdx]).trim() : '';
+      if (!name && !id && !check) return;
+      rows.push({
+        name, id, check,
+        her2: her2Idx >= 0 ? (r[her2Idx] != null ? String(r[her2Idx]).trim() : '') : '',
+        report: reportIdx >= 0 ? (r[reportIdx] != null ? String(r[reportIdx]) : '') : '',
+        diag: diagIdx >= 0 ? (r[diagIdx] != null ? String(r[diagIdx]) : '') : '',
+        rowIndex: i
+      });
+    });
+
+    function findRow(token) {
+      const t = String(token == null ? '' : token).trim();
+      const nt = normalizeToken(t);
+      const isNum = /^\d+$/.test(t);
+      const exact=rows.filter(r=>r.check && r.check===t);
+      if(exact.length)return exact.length===1?exact[0]:{__conflict:true,candidates:exact};
+      // With an accession column, a missing exact examination is never another exam.
+      if(checkIdx>=0)return null;
+      const matched = [];
+      for (const r of rows) {
+        let hit = false;
+        if (r.name && r.name === t) hit = true;
+        else if (isNum) {
+          if (r.id && normalizeToken(r.id) === nt) hit = true;
+          else if (r.check && normalizeToken(r.check) === nt) hit = true;
+        }
+        if (hit) matched.push(r);
+      }
+      if (matched.length === 0) return null;
+      if (matched.length === 1) return matched[0];
+      return { __conflict: true, candidates: matched };
+    }
+
+    const matched = [];
+    const unmatchedImage = [];
+    const unmatchedRoi = [];
+    const conflicts = [];
+
+    // Image 文件夹
+    const imgByKey = {};
+    for (const folder of imageFolders) {
+      const res = findRow(folder);
+      if (!res) { unmatchedImage.push({ folder }); continue; }
+      if (res.__conflict) { conflicts.push({ folder, type: 'image', candidates: res.candidates }); continue; }
+      const key = 'row:'+res.rowIndex;
+      if (!imgByKey[key]) { imgByKey[key] = { row: res, imageFolders: [], roiFolders: [] }; matched.push(imgByKey[key]); }
+      imgByKey[key].imageFolders.push(folder);
+    }
+    // ROI 文件夹
+    const roiByKey = {};
+    for (const folder of roiFolders) {
+      const res = findRow(folder);
+      if (!res) { unmatchedRoi.push({ folder }); continue; }
+      if (res.__conflict) { conflicts.push({ folder, type: 'roi', candidates: res.candidates }); continue; }
+      const key = 'row:'+res.rowIndex;
+      if (imgByKey[key]) { imgByKey[key].roiFolders.push(folder); }
+      else {
+        if (!roiByKey[key]) { roiByKey[key] = { row: res, imageFolders: [], roiFolders: [] }; matched.push(roiByKey[key]); }
+        roiByKey[key].roiFolders.push(folder);
+      }
+    }
+
+    return { matched, unmatchedImage, unmatchedRoi, conflicts, totalRows: rows.length };
+  }
+
+
+const api={computeMatches,normalizeToken};if(node)module.exports=api;else global.ROIQC=Object.assign(global.ROIQC||{},api);
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Pure module; explicit Node dependencies, shared browser API. */
+(function(global){'use strict';
+const node=typeof module!=='undefined'&&module.exports;
+  function stripNiiExt(name) {
+    return String(name).replace(/\.nii(\.gz)?$/i, '');
+  }
+  // 剥离掩码名中的患者编号前缀：<放射编号>_rectum → rectum（前缀必须整段匹配 + 分隔符）
+  function stripPatientPrefix(name, patientKey) {
+    let base = stripNiiExt(String(name));
+    const pk = String(patientKey == null ? '' : patientKey).trim();
+    if (pk) {
+      const esc = pk.replace(/[.*+?^${}()|[\]\\]/g, (c) => '\\' + c);
+      base = base.replace(new RegExp('^' + esc + '[_\\-\\s.（）()]*', 'i'), '');
+    }
+    return base || stripNiiExt(String(name));   // 剥空了（名字只剩患者号）就回退原文件名
+  }
+
+  // 器官词表：re 命中掩码名 → label/颜色。顺序即默认排序（organOrder），长词必须排在单字前
+  const ORGAN_LEXICON = [
+    { key: 'sigmoid',  label: '乙状结肠', color: [52, 152, 219],  re: /乙状结肠|乙结肠|sigmoid/i },
+    { key: 'rectum',   label: '直肠',     color: [46, 204, 113],  re: /直肠|rectum/i },
+    { key: 'ovary',    label: '卵巢',     color: [231, 76, 60],   re: /卵巢|ovarian|ovary|ovseg/i },
+    { key: 'omentum',  label: '网膜',     color: [230, 126, 34],  re: /网膜|omentum/i },
+    { key: 'pod',      label: '道格拉斯窝', color: [155, 89, 182], re: /道格拉斯|pouch|douglas|pod/i },
+    { key: 'uterus',   label: '子宫',     color: [241, 196, 15],  re: /子宫|uterus|uter/i },
+    { key: 'bladder',  label: '膀胱',     color: [93, 173, 226],  re: /膀胱|bladder/i },
+    { key: 'intestine',label: '肠管',     color: [88, 214, 141],  re: /肠管|肠壁|小肠|intestine|肠/i },
+    { key: 'colon',    label: '结肠',     color: [93, 173, 226],  re: /结肠|colon/i },
+    { key: 'tumor',    label: '肿瘤',     color: [231, 76, 60],   re: /tumor|tumour|肿瘤|肿块|病灶|lesion/i },
+    { key: 'cyst',     label: '囊肿',     color: [125, 206, 160], re: /囊肿|cyst/i },
+    { key: 'kidney',   label: '肾脏',     color: [26, 188, 156],  re: /肾脏|肾|kidney|renal/i },
+    { key: 'liver',    label: '肝脏',     color: [211, 84, 0],    re: /肝脏|肝|liver|hepat/i },
+    { key: 'spleen',   label: '脾脏',     color: [142, 68, 173],  re: /脾脏|脾|spleen/i },
+    { key: 'pancreas', label: '胰腺',     color: [243, 156, 18],  re: /胰腺|胰|pancrea/i },
+    { key: 'lung',     label: '肺',       color: [133, 193, 233], re: /肺|lung|pulmo/i },
+    { key: 'bone',     label: '骨骼',     color: [189, 195, 199], re: /骨骼|骨|bone|vertebr/i },
+    { key: 'vessel',   label: '血管',     color: [214, 69, 65],   re: /血管|血管|vessel|artery|vein/i }
+  ];
+  // 识别不到器官时的循环调色板（前端纯色系，避开纯红/纯绿与影像灰度混淆）
+  const MASK_PALETTE = [
+    [230, 126, 34], [155, 89, 182], [241, 196, 15], [26, 188, 156],
+    [243, 156, 18], [133, 193, 233], [214, 69, 65], [127, 143, 166]
+  ];
+  function paletteColor(i) { return MASK_PALETTE[((i % MASK_PALETTE.length) + MASK_PALETTE.length) % MASK_PALETTE.length]; }
+
+  // 掩码名 → { key, label, color }；未识别返回 null（显示名一律用文件名本身，避免张冠李戴）
+  function maskInfo(name) {
+    const n = stripNiiExt(String(name));
+    for (const e of ORGAN_LEXICON) if (e.re.test(n)) return { key: e.key, label: e.label, color: e.color };
+    return null;
+  }
+  // 掩码排序：词表顺序优先，未识别排最后（保持文件名字典序）
+  function organOrder(name) {
+    const n = stripNiiExt(String(name));
+    for (let i = 0; i < ORGAN_LEXICON.length; i++) if (ORGAN_LEXICON[i].re.test(n)) return i;
+    return ORGAN_LEXICON.length + 1;
+  }
+
+  // 剥掉器官词与通用后缀后剩下的「序列标记」：
+  // 注意 roi/mask/seg/pred/label 只剥【独立】词（前后非字母数字），避免吃掉 ovseg 里的 seg
+  const GENERIC_TAIL = /(^|[^a-z0-9])(segmentation|pred|label|seg|roi|mask)(?=[^a-z0-9]|$)/gi;
+  function maskSeriesTokens(name) {
+    let t = stripNiiExt(String(name)).toLowerCase();
+    t = t.replace(/segmentation/g, '');           // 长词先剥
+    t = t.replace(GENERIC_TAIL, '$1');            // 独立的 seg/roi/mask/pred/label
+    t = t.replace(/掩码|标签|分割/g, '');
+    for (const e of ORGAN_LEXICON) t = t.replace(new RegExp(e.re.source, 'gi'), '');
+    return t.replace(/[\s_\-.()（）\[\]·、]/g, '');
+  }
+  // 是否算「序列标记」：必须纯 ASCII 字母数字（含中文/杂符的一律视为通用掩码名）
+  function isSeriesToken(t) { return /^[a-z0-9]+$/i.test(String(t)); }
+
+  // 掩码名是否适用于某序列：
+  //  ① 单序列患者（seqCount<=1）→ 全部显示（放射编号命名场景：一个患者只有一张图，掩码无需绑定序列）
+  //  ② 掩码名含序列名 → 显示
+  //  ③ 无序列标记（通用器官掩码）→ 显示
+  //  ④ 其余（绑定了别的序列）→ 不显示
+  function maskMatchesSeq(maskName, seqName, seqCount) {
+    if (seqCount == null || seqCount <= 1) return true;
+    const seq = String(seqName == null ? '' : seqName).trim().toLowerCase();
+    if (!seq) return true;
+    if (stripNiiExt(String(maskName)).toLowerCase().indexOf(seq) >= 0) return true;
+    const tokens = maskSeriesTokens(maskName);
+    if (!tokens || !isSeriesToken(tokens)) return true;   // 剥不干净（含中文等）→ 通用掩码
+    return tokens.indexOf(seq) >= 0 || seq.indexOf(tokens) >= 0;
+  }
+
+  // 前景判定：NaN/Infinity 必须挡住（NaN !== 0 为 true，不挡会把整图涂红）
+  function isForeground(v) { return v !== 0 && Number.isFinite(v); }
+
+
+const api={ORGAN_LEXICON,MASK_PALETTE,stripNiiExt,stripPatientPrefix,maskInfo,paletteColor,organOrder,maskSeriesTokens,isSeriesToken,maskMatchesSeq,isForeground};if(node)module.exports=api;else global.ROIQC=Object.assign(global.ROIQC||{},api);
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Pure review model. Browser + Node. Never changes images, masks or legacy archives. */
+(function(global){
+  'use strict';
+  const STATUSES=['unreviewed','ok','bad','uncertain'];
+  const ISSUES=['漏标','过分割','欠分割','边界偏移','误标其他结构','其他'];
+  const LABELS={unreviewed:'未审核',ok:'通过',bad:'需修改',uncertain:'不确定',pending:'历史待核验',stale:'文件变化需复核',partial:'审核中'};
+  const clone=value=>JSON.parse(JSON.stringify(value));
+  const dict=value=>value && typeof value==='object' && !Array.isArray(value);
+  function safeKey(key){if(['__proto__','constructor','prototype'].includes(key))throw Error('无效记录键');}
+  function validIssue(id){return typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=100&&!['__proto__','constructor','prototype'].includes(id);}
+  function validateIssueLabels(value){if(!dict(value))throw Error('问题类型字典无效');for(const [id,label]of Object.entries(value)){if(!validIssue(id)||typeof label!=='string'||!label.trim()||label.length>500)throw Error('问题类型字典无效');}return value;}
+  function reviewKey(sequence,maskId,labelValue){return JSON.stringify(labelValue==null?[sequence,maskId]:[sequence,maskId,labelValue]);}
+  function validateLocation(loc){
+    if(!dict(loc) || !['axial','coronal','sagittal'].includes(loc.plane) || !Number.isInteger(loc.sourceAxis) || loc.sourceAxis<0 || loc.sourceAxis>2 || !Number.isInteger(loc.sliceIndex) || loc.sliceIndex<0 || typeof loc.imageHash!=='string' || typeof loc.maskHash!=='string')throw Error('无效问题定位');
+    for(const field of ['voxel','worldRASmm'])if(loc[field]!=null && (!Array.isArray(loc[field]) || loc[field].length!==3 || !loc[field].every(Number.isFinite)))throw Error('无效问题定位坐标');
+  }
+  function validateReview(r){
+    if(!dict(r) || !STATUSES.includes(r.status))throw Error('无效审核状态');
+    if(!Array.isArray(r.issues) || r.issues.length>500 || r.issues.some(x=>!validIssue(x)) || new Set(r.issues).size!==r.issues.length)throw Error('无效问题类型');
+    if(r.issueLabels!=null)validateIssueLabels(r.issueLabels);
+    if(typeof r.note!=='string' || typeof r.request!=='string' || !Array.isArray(r.locations))throw Error('无效审核文本或定位');
+    r.locations.forEach(validateLocation);
+    if(r.assets!=null && typeof r.assets!=='string')throw Error('无效内容摘要');
+    if(r.labelValue!=null&&(!Number.isSafeInteger(r.labelValue)||r.labelValue<=0))throw Error('无效标签值');
+    if(r.labelName!=null&&typeof r.labelName!=='string')throw Error('无效标签名称');
+    if(r.ts!=null && (!Number.isFinite(r.ts) || r.ts<0))throw Error('无效审核时间');
+    for(const field of ['maskId','maskName','maskFile','sequence'])if(r[field]!=null && typeof r[field]!=='string')throw Error('无效掩码标识');
+  }
+  function normalizeAnnotations(input,version){
+    if(!dict(input))throw Error('无效标注集合');
+    if(![2,3,4].includes(version))throw Error('不支持的存档版本');
+    const out={};
+    for(const [key,value] of Object.entries(input)){
+      safeKey(key);
+      if(version===2){
+        if(!dict(value) || !['ok','bad','todo'].includes(value.status) || typeof value.note!=='string')throw Error('无效旧版病例级反馈');
+        out[key]={masks:{},legacyPatientReview:clone(value)};
+      }else{
+        if(!dict(value) || !dict(value.masks))throw Error('无效病例掩码审核集合');
+        for(const [maskKey,r] of Object.entries(value.masks)){safeKey(maskKey);validateReview(r);if(r.labelValue!=null){let key;try{key=JSON.parse(maskKey);}catch{throw Error('标签审核键无效');}if(!Array.isArray(key)||key.length!==3||key[2]!==r.labelValue||key[0]!==r.sequence||key[1]!==r.maskId)throw Error('标签身份与审核键不一致');}}
+        if(value.legacyPatientReview!=null){const legacy=value.legacyPatientReview;if(!dict(legacy)||!['ok','bad','todo'].includes(legacy.status)||typeof legacy.note!=='string')throw Error('无效历史病例级记录');}
+        out[key]=clone(value);
+      }
+    }
+    return out;
+  }
+  function effectiveStatus(review,verifiedAssets){
+    if(!review || review.status==='unreviewed')return 'unreviewed';
+    if(!verifiedAssets)return 'pending';
+    return review.assets && review.assets===verifiedAssets?review.status:'stale';
+  }
+  function summarize(expectedKeys,records={},verified={}){
+    const counts={ok:0,bad:0,uncertain:0,unreviewed:0,pending:0,stale:0};
+    for(const key of expectedKeys)counts[effectiveStatus(records[key],verified[key])]++;
+    const total=expectedKeys.length,done=counts.ok+counts.bad+counts.uncertain;
+    const status=counts.bad?'bad':total>0&&counts.ok===total?'ok':counts.uncertain?'uncertain':counts.pending||counts.stale?'pending':done?'partial':'unreviewed';
+    return {total,done,remaining:total-done,status,counts};
+  }
+  function semantic(record){const c=clone(record);delete c.ts;const sort=v=>Array.isArray(v)?v.map(sort):dict(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;return JSON.stringify(sort(c));}
+  function mergeAnnotations(base,incoming){
+    const out=normalizeAnnotations(base,3),add=normalizeAnnotations(incoming,3);
+    for(const [caseKey,value] of Object.entries(add)){
+      if(!out[caseKey]){out[caseKey]=clone(value);continue;}
+      const target=out[caseKey];
+      for(const [key,r] of Object.entries(value.masks)){
+        if(target.masks[key] && semantic(target.masks[key])!==semantic(r))throw Error('反馈冲突：'+caseKey+' / '+key);
+        if(!target.masks[key])target.masks[key]=clone(r);
+      }
+      if(value.legacyPatientReview){
+        if(target.legacyPatientReview && semantic(target.legacyPatientReview)!==semantic(value.legacyPatientReview))throw Error('旧版病例级反馈冲突：'+caseKey);
+        if(!target.legacyPatientReview)target.legacyPatientReview=clone(value.legacyPatientReview);
+      }
+    }
+    return out;
+  }
+  const API={STATUSES,ISSUES,LABELS,reviewKey,normalizeAnnotations,effectiveStatus,summarize,mergeAnnotations,validateReview,validateIssueLabels};
+  if(typeof module!=='undefined' && module.exports)module.exports=API;else global.ROIQCReview=API;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Linear window display for scaled NIfTI intensity. No image mutation. */
+(function(global){'use strict';
+function valid(width,level){if(!Number.isFinite(width)||width<=0||!Number.isFinite(level))throw Error('窗宽必须大于0，窗位必须为有限数值');}
+function auto(mm){const [min,max]=mm;if(!Number.isFinite(min)||!Number.isFinite(max)||max<min||!Number.isFinite(max-min))throw Error('灰度范围无效');const width=max>min?max-min:Math.max(1,Math.abs(min)*0.01);return {width,level:min+(max-min)/2};}
+function gray(value,width,level){valid(width,level);if(!Number.isFinite(value))return 0;return Math.max(0,Math.min(255,((value-level)/width+0.5)*255));}
+const api={auto,gray,valid};if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.ROIQCWindow=api;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Read-only clinical report mapping; no inference and no edits to source table. */
+(function(global){'use strict';
+const fields=[
+ ['ctStage','CT阶段',['CT阶段']],
+ ['report','影像表现',['影像学表现','影像表现','影像所见','报告描述','报告','Report','影像描述','描述','所见']],
+ ['diag','影像诊断',['影像学诊断','影像诊断','诊断意见','诊断','Diagnosis','印象','结论','诊断结论']],
+ ['imagingDate','影像检查日期',['检查时间','影像检查日期','检查日期','影像日期']],
+ ['pathologyDate','病理日期',['病理登记时间','病理日期','病理报告日期']],
+ ['pathology','病理报告',['病理报告','病理诊断','病理结果']],
+ ['histology','组织学类型',['组织学类型']],
+ ['pathologyGross','病理大体描述',['病理大体描述']],
+ ['pathologyConclusion','病理诊断结论',['病理诊断结论']],
+ ['surgeryDate','手术日期',['手术日期']],
+ ['surgery','手术报告',['手术报告','手术记录','手术记录全文']],
+ ['specimen','取材部位',['取材部位','标本部位']],
+ ['procedure','术式',['术式','手术名称']]
+];
+function defs(custom){return custom?custom.map(f=>[f.id,f.label,f.aliases,f.type]):fields;}
+function infer(headers,custom){const out={};for(const [key,,aliases]of defs(custom)){out[key]=-1;for(const name of aliases){const index=headers.findIndex(x=>String(x??'').trim()===name);if(index>=0){out[key]=index;break;}}}return out;}
+function date(value){if(value==null||value==='')return '';if(typeof value==='string'&&/^\d+(\.\d+)?$/.test(value.trim()))value=Number(value);if(typeof value==='number'&&Number.isFinite(value)&&value>=1&&value<2958466){const n=Math.floor(value);if(n===60)return '1900-02-29';const stamp=new Date(Date.UTC(1899,11,31)+(n-(n>60?1:0))*86400000+Math.round((value-n)*86400)*1000).toISOString();return value===n?stamp.slice(0,10):stamp.slice(0,19).replace('T',' ');}return String(value);}
+function extract(xlsx,map,rowIndex,custom){const row=Number.isInteger(rowIndex)&&rowIndex>=0?xlsx?.dataRows?.[rowIndex]:null;const out={};for(const [key,,,type]of defs(custom)){const index=map?.[key],value=row&&Number.isInteger(index)&&index>=0?row[index]:null;out[key]=(type==='date'||!custom&&key.endsWith('Date'))?date(value):value==null?'':String(value);}if(!Object.hasOwn(out,'imaging'))out.imaging=out.report||'';return out;}
+const api={fields,infer,extract,date};if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.ROIQCReports=api;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Label metadata only. No volume copies and no inferred anatomy. */
+(function(global){'use strict';
+function positive(v){return Number.isSafeInteger(v)&&v>0;}
+function object(v){return v&&typeof v==='object'&&!Array.isArray(v);}
+function safe(k){if(['__proto__','constructor','prototype'].includes(k))throw Error('无效标签元信息键');}
+function color(value){
+ const h=((value*137.50776405)%360)/60,c=0.72,x=c*(1-Math.abs(h%2-1)),m=0.17;
+ const rgb=h<1?[c,x,0]:h<2?[x,c,0]:h<3?[0,c,x]:h<4?[0,x,c]:h<5?[x,0,c]:[c,0,x];
+ return rgb.map(v=>Math.round((v+m)*255));
+}
+function catalog(input={}){if(!object(input))throw Error('无效标签目录');const out={};for(const [key,values]of Object.entries(input)){safe(key);if(!Array.isArray(values)||values.some(v=>!positive(v))||new Set(values).size!==values.length)throw Error('标签目录必须为不重复的正整数');out[key]=values.slice().sort((a,b)=>a-b);}return out;}
+function parseNames(input){let data=typeof input==='string'?JSON.parse(input):input;if(object(data?.labels)){data=Object.fromEntries(Object.entries(data.labels).filter(([,v])=>v!==0).map(([name,v])=>[v,name]));}if(!object(data))throw Error('标签名称须为JSON对象');const out={};for(const [key,entry]of Object.entries(data)){const v=Number(key);if(v===0)continue;if(!positive(v)||String(v)!==key)throw Error('标签名称键必须为正整数');const name=typeof entry==='string'?entry:entry?.name,group=typeof entry==='string'?'':entry?.group||'';if(typeof name!=='string'||!name.trim()||typeof group!=='string')throw Error('标签名称或分组无效');const color=typeof entry==='object'?entry.color:null;if(color!=null&&(!Array.isArray(color)||color.length!==3||color.some(x=>!Number.isInteger(x)||x<0||x>255)))throw Error('无效标签颜色');out[key]={name:name.trim(),group:group.trim(),...(color?{color:color.slice()}:{})};}return out;}
+function names(input={}){if(!object(input))throw Error('标签名称目录无效');const out={};for(const [key,value]of Object.entries(input)){safe(key);out[key]=parseNames(value);}return out;}
+const api={color,catalog,parseNames,names,positive};if(typeof module!=='undefined'&&module.exports)module.exports=api;else global.ROIQCLabels=api;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>/* Decode archives without applying their project configuration to the current viewer. */
+(function(global){'use strict';
+const node=typeof module!=='undefined'&&module.exports;
+const A=node?require('./annotation.js'):global.ROIQCReview,C=node?require('../config/config.js'):global.ROIQCConfig;
+function decode(payload){
+ if(!payload||typeof payload!=='object')throw Error('无效备份');
+ const configSnapshot=payload.configSnapshot==null?null:C.validate(payload.configSnapshot);
+ const dictionary=payload.issueDictionary==null?{}:A.validateIssueLabels(payload.issueDictionary);
+ const defaults=Object.fromEntries((configSnapshot||C.defaults()).issues.map(i=>[i.id,i.label]));
+ const annotations=A.normalizeAnnotations(payload.annotations,payload.schemaVersion);
+ for(const c of Object.values(annotations))for(const r of Object.values(c.masks)){
+  r.issueLabels=Object.fromEntries(r.issues.map(id=>[id,r.issueLabels?.[id]||dictionary[id]||defaults[id]||id]));
+ }
+ return {annotations,configSnapshot};
+}
+const api={decode};if(node)module.exports=api;else global.ROIQCArchive=api;
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>(function(){
+
+    'use strict';
+    const C=window.ROIQCConfig;
+    let config=C.defaults();
+    const R = window.ROIQC;
+    const A = window.ROIQCReview;
+    const F = window.ROIQCArchive;
+    const W = window.ROIQCWindow;
+    const T = window.ROIQCReports;
+    const L = window.ROIQCLabels;
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      imageTree: {}, roiTree: {}, xlsx: null, colMap: null, matches: null,
+      patients: [], current: null, currentKey: null,
+      imgMap: null, roiMap: null, currentVol: null,
+      masks: [],                 // 多掩码：[{ name, fileName, entry, vol, color, alpha, visible, dimsOk, seriesBound }]
+      volCache: {}, annot: {}, verifiedReviews: {}, signature: null, draftStatus: 'todo', currentSequence: '', selectedMaskId:null,selectedLabel:null,labelCatalog:{},labelNames:{},labelPage:0, linkViews:false, activePlane:'axial', draft:null, verifiedMasks:{},
+      // A+B：目录句柄（File System Access API，按需读取，按需读取，实际容量受当前病例与浏览器内存限制。
+      imageHandle: null, roiHandle: null, rootHandle: null, xlsxHandle: null,
+      handleMode: false,            // true = 用 showDirectoryPicker 句柄；false = 回退 webkitdirectory File 引用
+      loadToken: 0, ready: false, draftDirty: false, importing: false, datasetLabel: '', lastSaved: null, storageFailed: false,
+      cacheBudget: 512 * 1024 * 1024, lruOrder: [], lruMax: 3, // 缓存至多 3 个卷且总计不超过 512 MiB；当前显示卷另外持有
+      windowWidth:1, windowLevel:0.5, roiAlpha: 0.45, contourMode: false,
+      view: {
+        axial: { slice: 0, scale: 1, tx: 0, ty: 0 },
+        coronal: { slice: 0, scale: 1, tx: 0, ty: 0 },
+        sagittal: { slice: 0, scale: 1, tx: 0, ty: 0 }
+      },
+      off: { axial: null, coronal: null, sagittal: null },
+      maskOff: {}               // 每掩码 × 每平面的 overlay 缓存：{ maskName: { plane: canvas } }
+    };
+
+    const stripExt = (n) => n.replace(/\.nii\.gz$/i, '').replace(/\.nii$/i, '');
+    const canvases = {};
+    document.querySelectorAll('.plane canvas').forEach((cv) => { canvases[cv.dataset.plane] = cv; });
+    const sliceSliders = {};
+    document.querySelectorAll('.sliceSlider').forEach((sl) => { sliceSliders[sl.dataset.plane] = sl; });
+
+    // ---------------- 提示 / 模态 ----------------
+    let toastTimer = null;
+    function toast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function setImportBusy(busy) {
+      for(const id of ['btnLoadRoot','btnLoadImage','btnLoadRoi','btnLoadXlsx','btnColMap','btnImportCsv','btnRestore']) $(id).disabled=busy;
+    }
+    function setReviewReady(ready) {
+      state.ready=ready;
+      const m=selectedMask(),editable=!!m && !state.importing && !state.loadingSequence && !state.archiveCorrupt;
+      const canPass=editable && !!state.currentVol && !state.currentVol.geometryError && m.dimsOk===true;
+      document.querySelectorAll('#annotBox .annot-status button').forEach(b=>b.disabled=b.dataset.s==='ok'?!canPass:!editable);
+      for(const id of ['noteInput','requestInput','btnSaveAnnot','btnSaveNext'])$(id).disabled=!editable;
+      $('btnRecordLayer').disabled=!editable || !state.currentVol || !m.vol;
+      $('btnNextCase').disabled=!state.currentKey || state.importing;
+    }
+    function clearVolume() {
+      state.currentVol=null;syncWindowUI();renderClinicalReports();state.masks=[];state.off={axial:null,coronal:null,sagittal:null};
+      setReviewReady(false);renderMaskPanel();renderAll();renderReviewForm();
+    }
+    function activateTrees(imageTree,roiTree,mode,label) {
+      if(!Object.keys(imageTree).length && !Object.keys(roiTree).length) throw Error('没有发现 NIfTI 文件');
+      commitDraft();
+      if(state.storageFailed && Object.keys(state.annot).length) throw Error('浏览器保存失败，请先导出 JSON 备份并解决存储问题，再加载其它数据集');
+      const oldImage=state.imageTree;
+      resetTrees();
+      state.imageTree=mode==='roi'?oldImage:imageTree;
+      state.roiTree=roiTree;
+      state.datasetLabel=mode==='root'?label:('手选配对目录');
+      if(mode==='root' || mode==='image'){state.xlsx=null;state.colMap=null;}
+      doMatch();
+      $('loadState').textContent='已载入 '+Object.keys(state.imageTree).length+' 例影像 / '+Object.keys(state.roiTree).length+' 例掩码目录；仅扫描所选版本，点击病例浏览';
+    }
+
+    const CONFIG_STORAGE_KEY='segqc_public_config_v1';
+    function getConfig(){return JSON.parse(JSON.stringify(config));}
+    function applyConfig(value,persist=true){
+      const next=C.validate(value);
+      if(state.importing||state.loadingSequence||Object.keys(state.imageTree).length||Object.keys(state.roiTree).length||state.xlsx)throw Error('请备份审核后重新打开网页，在加载数据前修改配置');
+      if(persist)localStorage.setItem(CONFIG_STORAGE_KEY,JSON.stringify(next));
+      config=next;document.title=config.title;$('projectBrand').textContent=config.title+' 3.0.0';renderClinicalReports();renderReviewForm();return true;
+    }
+    function loadProjectConfig(){try{const raw=localStorage.getItem(CONFIG_STORAGE_KEY);if(raw)applyConfig(JSON.parse(raw),false);}catch(e){toast('配置读取失败，已使用默认配置：'+e.message);}}
+    async function importConfig(file){try{applyConfig(JSON.parse(await file.text()));showConfig();toast('项目配置已载入，请再导入数据');}catch(e){toast('配置导入失败：'+e.message);}}
+    function showConfig(){$('configSummary').textContent=config.title+'：'+config.fields.length+' 个表格字段、'+config.reports.length+' 个报告分组、'+config.issues.length+' 个问题类型';$('configModal').classList.remove('hidden');}
+    function bindConfigUI(){
+      $('btnConfig').onclick=showConfig;$('btnCloseConfig').onclick=()=>$('configModal').classList.add('hidden');
+      $('btnImportConfig').onclick=()=>$('fileConfig').click();$('fileConfig').onchange=e=>{if(e.target.files[0])importConfig(e.target.files[0]);e.target.value='';};
+      $('btnExportConfig').onclick=()=>downloadText(JSON.stringify(config,null,2),'application/json','segqc-config.json');
+      $('btnResetConfig').onclick=()=>{try{applyConfig(C.defaults());showConfig();toast('已恢复默认配置');}catch(e){toast(e.message);}};
+    }
+    function labelColor(m,v){return labelInfo(m,v).color||L.color(v);}
+
+    function issueLabel(id,record){return record?.issueLabels?.[id]||config.issues.find(i=>i.id===id)?.label||id;}
+    function effectiveLabelNames(){
+      const out={};for(const file of new Set([...Object.keys(config.labels),...Object.keys(state.labelNames)])){
+        out[file]={};for(const value of new Set([...Object.keys(config.labels[file]||{}),...Object.keys(state.labelNames[file]||{})]))out[file][value]={...config.labels[file]?.[value],...state.labelNames[file]?.[value]};
+      }return L.names(out);
+    }
+    function archivePayload(){return {schemaVersion:4,datasetId:state.signature,datasetLabel:state.datasetLabel,exportedAt:new Date().toISOString(),annotations:state.annot,labelCatalog:state.labelCatalog,labelNames:effectiveLabelNames(),configSnapshot:getConfig(),issueDictionary:Object.fromEntries(config.issues.map(i=>[i.id,i.label]))};}
+    function archiveConfigHint(snapshot){return snapshot&&JSON.stringify(snapshot)!==JSON.stringify(config)?'；原配置与当前不同，历史问题名称已保留，当前配置未改变':'';}
+
+    // ---------------- 文件载入 ----------------
+    // A+B 核心：数据源统一为“目录句柄 / File 引用”，患者列表只存轻量元数据（不读字节），
+    // 点开某患者时才按需读取单个文件字节。按需读取，实际容量受当前病例与浏览器内存限制。
+    const isVolumeFile = (name) => /\.nii(\.gz)?$/i.test(name);
+    // 判断浏览器是否支持 File System Access API（Chrome/Edge）
+    const hasFsAccess = () => (typeof window.showDirectoryPicker === 'function');
+
+    // 给 File System Access 句柄做一个极简 polyfill（对 File 引用自动包装为“文件句柄”接口），
+    // 这样下游 getEntryBytes() 只认统一接口 {name, getBytes()}，webkitdirectory 回退也能走同一条路。
+    function toHandle(file) {
+      return { name: file.name, file, size: file.size, modified: file.lastModified || 0 };
+    }
+
+    function addToTree(tree, patient, entry) {
+      if (!patient || !isVolumeFile(entry.name)) return;
+      tree[patient] = tree[patient] || {};
+      if (tree[patient][entry.name]) throw new Error('重复文件冲突：'+patient+'/'+entry.name+'，请只选择一个数据版本');
+      tree[patient][entry.name] = entry;
+    }
+    // 目录标记名（大小写不敏感）：image 侧与 roi 侧各自的可接受名单
+    const IMAGE_MARKER_RE={test:name=>config.directories.image.some(x=>x.toLowerCase()===name.toLowerCase())};
+    const ROI_MARKER_RE={test:name=>config.directories.roi.some(x=>x.toLowerCase()===name.toLowerCase())};
+
+    // 给定路径分段与模式，找出患者 key。兼容三种数据布局：
+    //  ① 经典：Image/<患者>/<文件>.nii.gz        （marker 下一级是患者文件夹）
+    //  ② 扁平：image/<患者>.nii.gz               （marker 下一级直接是文件 → 文件名去扩展名即患者 key）
+    //  ③ 手选：选中患者文件夹本身 / 选中扁平文件目录（无 marker 时按层级推断）
+    function findPatientKey(parts, mode) {
+      const low = parts.map((p) => p.toLowerCase());
+      const markerRe = mode === 'image' ? IMAGE_MARKER_RE : ROI_MARKER_RE;
+      const mi = low.findIndex((p) => markerRe.test(p));
+      if (mi >= 0 && parts.length > mi + 1) {
+        const next = parts[mi + 1];
+        if (isVolumeFile(next)) return stripExt(next);   // marker 下直接是文件（扁平布局②）
+        return next;                                       // marker 下是患者文件夹（经典布局①）
+      }
+      if (parts.length >= 2) {
+        if (isVolumeFile(parts[1])) return parts[0];      // 直接选了患者文件夹
+        return parts[1];
+      }
+      if (parts.length === 1 && isVolumeFile(parts[0])) return stripExt(parts[0]);  // 手选扁平文件目录
+      return null;
+    }
+
+    // 统一按需读取：优先句柄 getFile()（File System Access，句柄长期有效），否则用 File.arrayBuffer()
+    async function getEntryBytes(entry) {
+      if (entry.ab) return entry.ab;
+      if (entry.fileHandle) return (await entry.fileHandle.getFile()).arrayBuffer();
+      return entry.file.arrayBuffer();
+    }
+
+    // 递归遍历目录句柄，把符合过滤的文件登记进 tree（只存句柄，不读字节）
+    async function walkDir(dirHandle, tree, mode, relParts) {
+      for await (const entry of dirHandle.values()) {
+        const parts = relParts.concat(entry.name);
+        if (entry.kind === 'directory') await walkDir(entry, tree, mode, parts);
+        else if (isVolumeFile(entry.name)) {
+          const meta = await entry.getFile();
+          const key = findPatientKey(parts, mode);
+          addToTree(tree, key, {name:entry.name, fileHandle:entry, size:meta.size, modified:meta.lastModified || 0, path:parts.join('/')});
+        }
+      }
+    }
+
+    // 载入一个目录句柄（Image / ROI / 根目录）
+    async function ingestHandle(dirHandle, mode) {
+      if (state.importing) return;
+      state.importing=true; setImportBusy(true);
+      try {
+        const imageTree={}, roiTree={};
+        if (mode==='root') {
+          const dirs=[];
+          for await(const e of dirHandle.values()) if(e.kind==='directory') dirs.push(e);
+          const imgs=dirs.filter(e=>IMAGE_MARKER_RE.test(e.name.toLowerCase()));
+          const rois=dirs.filter(e=>ROI_MARKER_RE.test(e.name.toLowerCase()));
+          if(imgs.length!==1 || rois.length>1) throw Error('请选择直接包含一个 image/images 和至多一个 masks/ROI 的数据集目录；不要选择多个版本的上级目录');
+          await walkDir(imgs[0],imageTree,'image',[imgs[0].name]);
+          if(rois.length) await walkDir(rois[0],roiTree,'roi',[rois[0].name]);
+        } else await walkDir(dirHandle,mode==='image'?imageTree:roiTree,mode,[]);
+        activateTrees(imageTree,roiTree,mode,dirHandle.name);
+        state.handleMode=true;
+      } catch(e) { toast('导入失败：'+e.message); $('loadState').textContent='导入失败：'+e.message; }
+      finally {state.importing=false;setImportBusy(false);}
+    }
+
+    // webkitdirectory 回退（Firefox/Safari 或用户强制）：导入时把字节读进内存，规避 File 引用失效
+    async function cacheAllFileBytes() {
+      // Keep File references only. Each volume is read on demand; never preload the whole dataset.
+    }
+    async function ingest(files, mode) {
+      if(state.importing) return;
+      state.importing=true;setImportBusy(true);
+      try {
+        const imageTree={},roiTree={};
+        const list=Array.from(files || []), roots=new Set();
+        for(const f of list) {
+          const rel=f.webkitRelativePath || f.name;
+          const parts=rel.split('/');
+          if(f.webkitRelativePath) {roots.add(parts.shift());}
+          if(!isVolumeFile(f.name)) continue;
+          let tag=mode;
+          if(mode==='root') {
+            // Only direct image/masks children belong to this dataset. Ignore nested versions.
+            tag=IMAGE_MARKER_RE.test((parts[0]||'').toLowerCase())?'image':ROI_MARKER_RE.test((parts[0]||'').toLowerCase())?'roi':null;
+            if(!tag) continue;
+          }
+          const key=findPatientKey(parts,tag);
+          addToTree(tag==='image'?imageTree:roiTree,key,{...toHandle(f),path:parts.join('/')});
+        }
+        if(mode==='root') {
+          const imgDirs=new Set(list.map(f=>(f.webkitRelativePath||'').split('/')[1]).filter(x=>x&&IMAGE_MARKER_RE.test(x.toLowerCase())));
+          const roiDirs=new Set(list.map(f=>(f.webkitRelativePath||'').split('/')[1]).filter(x=>x&&ROI_MARKER_RE.test(x.toLowerCase())));
+          if(imgDirs.size!==1 || roiDirs.size>1) throw Error('请选择直接包含单个 image/images 与 masks/ROI 的数据集；不能合并多个版本');
+        }
+        if(roots.size>1) throw Error('一次只能加载一个目录');
+        activateTrees(imageTree,roiTree,mode,[...roots][0]||'files');
+        state.handleMode=false;
+      }catch(e){toast('导入失败：'+e.message);$('loadState').textContent='导入失败：'+e.message;}
+      finally{state.importing=false;setImportBusy(false);}
+    }
+
+    function allowClinicalSourceChange() {
+      if(!commitDraft() || (state.storageFailed&&Object.keys(state.annot).length)){toast('当前审核尚未安全保存，请先导出JSON备份；原报告表格保持不变');return false;}return true;
+    }
+    async function loadXlsx(file) {
+      try {
+        const ab = await file.arrayBuffer();
+        const parsed=await R.parseXlsx(ab);
+        if(!allowClinicalSourceChange())return;
+        state.xlsx=parsed;state.colMap=inferColMap(parsed.headers);
+        toast('已载入 xlsx：' + state.xlsx.dataRows.length + ' 行');
+        autoMatchIfReady();
+      } catch (e) { toast('xlsx 解析失败：' + e.message); console.error(e); }
+    }
+    // 从目录句柄读 xlsx（根目录模式下递归扫到 .xlsx）
+    async function loadXlsxHandle(fileHandle) {
+      try {
+        const f = await fileHandle.getFile();
+        const ab = await f.arrayBuffer();
+        const parsed=await R.parseXlsx(ab);
+        if(!allowClinicalSourceChange())return;
+        state.xlsx=parsed;state.colMap=inferColMap(parsed.headers);
+        toast('已载入 xlsx：' + state.xlsx.dataRows.length + ' 行');
+      } catch (e) { toast('xlsx 解析失败：' + e.message); console.error(e); }
+    }
+
+
+    function inferColMap(headers) {
+      return T.infer(headers,config.fields);
+    }
+
+    function colNameMap() {
+      const h = state.xlsx.headers; const cm = state.colMap || {};
+      const name = (i) => (i >= 0 && h[i] != null ? String(h[i]).trim() : '');
+      return { name: name(cm.name), id: name(cm.id), checkno: name(cm.checkno), her2: name(cm.her2), report: name(cm.report), diag: name(cm.diag) };
+    }
+
+    function autoMatchIfReady() {
+      const nImg = Object.keys(state.imageTree).length;
+      const nRoi = Object.keys(state.roiTree).length;
+      if (nImg || nRoi) doMatch(); // 只要导入了 Image 或 ROI 就立即生成患者列表（无 xlsx 也能预览）
+    }
+
+    function doMatch() {
+      if(!commitDraft() || (state.storageFailed && Object.keys(state.annot).length)){toast('请先备份当前标注并解决存储错误，再重新匹配');return;}
+      state.loadToken++;state.current=null;state.currentKey=null;state.draftDirty=false;
+      $('noteInput').value='';clearVolume();
+      if (state.xlsx) {
+        state.matches = R.computeMatches(
+          Object.keys(state.imageTree), Object.keys(state.roiTree), state.xlsx, colNameMap()
+        );
+      } else {
+        // 未加载 xlsx：按文件夹名合并 Image 与 ROI，立刻给出可浏览的患者列表（患病侧/标签暂不可用）
+        const keys = new Set([...Object.keys(state.imageTree), ...Object.keys(state.roiTree)]);
+        const matched = [];
+        for (const k of keys) {
+          matched.push({
+            row: { name: '', id: '', check: k, her2: '', report: '', diag: '' },
+            imageFolders: state.imageTree[k] ? [k] : [],
+            roiFolders: state.roiTree[k] ? [k] : []
+          });
+        }
+        state.matches = { matched, unmatchedImage: [], unmatchedRoi: [], conflicts: [], totalRows: 0 };
+      }
+      computeSignature();
+      loadPersistedAnnot();
+      buildPatients();renderClinicalReports();
+      renderPatientList();
+      const n = state.matches.matched.length;
+      if (state.xlsx) {
+        toast('匹配完成：配对 ' + n + '，未匹配(Image ' + state.matches.unmatchedImage.length + '/ROI ' + state.matches.unmatchedRoi.length + ')');
+      } else {
+        toast('已列出 '+n+' 个检查号；请选择病例审核各掩码');
+      }
+    }
+
+    function buildPatients() {
+      const rows=new Map();
+      for(const m of state.matches.matched)for(const f of [...m.imageFolders,...m.roiFolders])rows.set(f,m.row);
+      const folders=[...new Set([...Object.keys(state.imageTree),...Object.keys(state.roiTree)])].sort();
+      state.patients=folders.map(folder=>{
+        const row=rows.get(folder)||null;
+        return {key:'case:'+folder,folder,name:state.xlsx&&row?row.name:'',id:state.xlsx&&row?row.id:'',check:row&&row.check?row.check:folder,row,
+          imageFolders:state.imageTree[folder]?[folder]:[],roiFolders:state.roiTree[folder]?[folder]:[],
+          clinicalSource:state.xlsx,clinicalColumns:{...state.colMap},hasImage:!!state.imageTree[folder],hasRoi:!!state.roiTree[folder],matched:!state.xlsx || !!row};
+      });
+    }
+
+    // ---------------- 患者列表 ----------------
+    let filterF = 'all', searchQ = '';
+    function filteredPatients() {
+      return state.patients.filter(p=>{
+        const summary=caseSummary(p),status=summary.status;
+        if(['ok','bad'].includes(filterF) && status!==filterF)return false;
+        if(filterF==='todo' && !summary.counts.uncertain)return false;
+        if(filterF==='unreviewed' && summary.remaining===0 && summary.total>0)return false;
+        if(filterF==='pending' && !summary.counts.pending && !summary.counts.stale && !(state.annot[p.key]&&state.annot[p.key].legacyPatientReview))return false;
+        if(filterF==='unmatched' && p.matched)return false;
+        return !searchQ || (p.name+' '+p.id+' '+p.check+' '+(p.folder||'')).toLowerCase().includes(searchQ.toLowerCase());
+      });
+    }
+    // 快捷键导航：在当前筛选结果内移动
+    function gotoAdjacentPatient(dir) {
+      const rows = filteredPatients(); if (!rows.length) return;
+      const i = rows.findIndex((p) => p.key === state.currentKey);
+      const next = rows[i<0?(dir>0?0:rows.length-1):Math.max(0,Math.min(rows.length-1,i+dir))];
+      if (next && next.key !== state.currentKey) selectPatient(next);
+    }
+    function gotoNextUnannotated() { goNextMask(true); }
+    function renderPatientList() {
+      const box=$('patientList'),rows=filteredPatients();box.innerHTML='';
+      for(const p of rows){
+        const div=document.createElement('div'),summary=caseSummary(p),c=state.annot[p.key];
+        div.className='pitem'+(state.currentKey===p.key?' active':'');
+        const badge='<span class="review-badge '+summary.status+'">'+escapeHtml(A.LABELS[summary.status])+'</span>';
+        div.innerHTML='<div class="pname">'+escapeHtml(p.check||p.folder||p.name)+badge+'</div><div class="pmeta">'+summary.done+'/'+summary.total+' 个审核项已审核'+(expectedFileReviews(p).some(e=>!Object.hasOwn(state.labelCatalog,e.maskId))?' · 标签待识别':'')+(p.name?' · '+escapeHtml(p.name):'')+(c&&c.legacyPatientReview?' · 有旧版参考':'')+'</div>';
+        div.onclick=()=>selectPatient(p);box.appendChild(div);
+      }
+      if(!rows.length)box.textContent='无匹配病例';updateStat();
+    }
+    function updateStat() {
+      let total=0,done=0,bad=0,uncertain=0,passed=0;
+      for(const p of state.patients){const c=caseSummary(p);total+=c.total;done+=c.done;bad+=c.counts.bad;uncertain+=c.counts.uncertain;if(c.status==='ok')passed++;}
+      const unknown=state.patients.reduce((n,p)=>n+expectedFileReviews(p).filter(e=>!Object.hasOwn(state.labelCatalog,e.maskId)).length,0);
+      $('statBox').textContent=state.patients.length+' 例 ｜ 已审核 '+done+'/'+total+' 个审核项 ｜ 需修改 '+bad+' ｜ 不确定 '+uncertain+' ｜ 全部通过 '+passed+' 例'+(unknown?' ｜ '+unknown+' 个文件标签待识别':'');
+      if(state.current){const c=caseSummary(state.current);$('reviewProgress').textContent='本例 '+c.done+'/'+c.total+' 个审核项已审核'+(c.counts.pending+c.counts.stale?' ｜ '+(c.counts.pending+c.counts.stale)+' 个历史待核验':'');}
+      else $('reviewProgress').textContent='请选择检查号';
+    }
+    function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+    // ---------------- 选择患者 / 载入序列 ----------------
+    async function selectPatient(p) {
+      if(state.importing) return;
+      commitDraft();
+      state.loadToken++;
+      state.current=p;state.currentKey=p.key;state.selectedMaskId=null;state.draft=null;
+      state.imgMap=p.imageFolders[0]?state.imageTree[p.imageFolders[0]]:null;
+      state.roiMap=p.roiFolders[0]?state.roiTree[p.roiFolders[0]]:null;
+      clearVolume();
+      updateInfoPanel(p);loadAnnotToUI(p.key);renderPatientList();
+      const names=state.imgMap?Object.keys(state.imgMap).map(stripExt).sort():[];
+      fillSelect($('seqSelect'),names);
+      if(names.length) await loadSequence(names[0]);
+      else {$('loadState').textContent='本病例没有影像，不能判定通过';renderReviewForm();}
+    }
+
+
+    function findFile(map, seqName) {
+      if (!map) return null;
+      for (const k of Object.keys(map)) if (stripExt(k) === seqName) return map[k];   // 精确优先
+      const prefixHits = Object.keys(map).filter((k) => stripExt(k).startsWith(seqName));
+      if (prefixHits.length === 1) return map[prefixHits[0]];                         // 前缀兜底：唯一命中才用（避免"卵巢"误中"卵巢癌"）
+      if (prefixHits.length > 1) console.warn('findFile 前缀命中多个，放弃兜底：', prefixHits);
+      return null;
+    }
+
+    // ---------------- 多掩码模型 ----------------
+    // 从 roiMap 构建掩码列表：显示名剥离患者编号前缀（<放射编号>_rectum → rectum），
+    // 颜色按器官词表（识别不到走调色板循环），默认可见性：单序列患者全显示；多序列时按「绑定序列」判断
+    function buildMasks(seqName, seqCount) {
+      state.masks = []; state.maskOff = {};state.selectedLabel=null;state.labelPage=0;
+      const ro = state.roiMap || {};
+      const patientKey = state.current && state.current.roiFolders[0] || ''; 
+      const entries = Object.keys(ro).map((fname) => {
+        const dispName = R.stripPatientPrefix(fname, patientKey);
+        return { fname, dispName };
+      });
+      // 排序：词表顺序优先，未识别排最后
+      entries.sort((a, b) => (R.organOrder(a.dispName) - R.organOrder(b.dispName)) || a.dispName.localeCompare(b.dispName));
+      let paletteIdx = 0;
+      for (const { fname, dispName } of entries) {
+        const info = R.maskInfo(dispName);
+        const color = info ? info.color : R.paletteColor(paletteIdx++);
+        state.masks.push({
+          id: state.current.roiFolders[0]+'/'+fname, name: dispName, fileName: fname, entry: ro[fname],
+          vol: null, color: color.slice(), alpha: state.roiAlpha, _follow: true, error: '',
+          applicable: R.maskMatchesSeq(dispName, seqName, seqCount),
+          visible: R.maskMatchesSeq(dispName, seqName, seqCount),
+          seriesBound: !!R.maskSeriesTokens(fname) && R.isSeriesToken(R.maskSeriesTokens(fname)),
+          dimsOk: null, fgCount: null
+        });
+      }
+      state.selectedMaskId=state.masks.find(m=>m.applicable)?.id || state.masks[0]?.id || null;
+      renderMaskPanel();renderReviewForm();
+    }
+
+    // 按需加载单个掩码卷（不做 min/max 全卷扫描，掩码只需要非零判定）；带 dims 校验与前景统计
+    async function ensureMaskVol(m, context) {
+      if(m.vol) return m.vol;
+      const snap=context || {token:state.loadToken, image:state.currentVol, folder:state.current.roiFolders[0]};
+      m.loading=true;
+      try {
+        const vol=await resolveVol(m.entry,'roi/'+snap.folder+'/'+m.fileName,{noMinMax:true,token:snap.token});
+        if(snap.token!==state.loadToken) return null;
+        m.vol=vol;
+        const check=R.compareGeometry(snap.image,vol);
+        m.dimsOk=check.ok;m.error=check.reason;m.pendingUnits=!!check.requiresUnitConfirmation;m.warning=check.warning||'';
+        if(check.ok || m.pendingUnits) {
+          let n=0,invalid=0,nonInteger=0,maxLabel=0;const d=vol.data,labels=new Set();
+          const slope=Number.isFinite(vol.sclSlope)&&vol.sclSlope!==0?vol.sclSlope:1;
+          const inter=Number.isFinite(vol.sclSlope)&&vol.sclSlope!==0?vol.sclInter:0;
+          for(let i=0;i<d.length;i++) {
+            const value=d[i]*slope+inter;
+            if(!Number.isFinite(value)){invalid++;continue;}
+            if(value<0 || !Number.isSafeInteger(value)) nonInteger++;
+            if(R.isForeground(value)) {n++;maxLabel=Math.max(maxLabel,value);labels.add(value);}
+          }
+          m.fgCount=n;m.labels=[...labels].sort((a,b)=>a-b);m.hiddenLabels=new Set();m.labelRevision=0;
+          if(invalid || nonInteger) {m.labels=[];m.dimsOk=false;m.pendingUnits=false;m.error='含非有限值/负值/非整数：本版仅叠加离散非负标签，不支持概率图';}
+          else {
+            // Exact discrete label values fit into smaller arrays; source bytes are never changed.
+            const Ctor=maxLabel<=255?Uint8Array:maxLabel<=65535?Uint16Array:null;
+            if(Ctor && (d.BYTES_PER_ELEMENT>Ctor.BYTES_PER_ELEMENT || slope!==1 || inter!==0))vol.data=Ctor.from(d,v=>Math.round(v*slope+inter));
+            else if(slope!==1 || inter!==0)vol.data=Float32Array.from(d,v=>v*slope+inter);
+            vol.sourceScaling=vol.sourceScaling || [vol.sclSlope,vol.sclInter];
+            vol.sclSlope=1;vol.sclInter=0; // Cached data now contains physical labels; never scale it again.
+          }
+        }
+        if(m.labels?.length===1&&labelInfo(m,m.labels[0]).color)m.color=labelColor(m,m.labels[0]).slice();
+        if(m.labels && !invalidMaskLabels(m))state.labelCatalog[m.id]=m.labels.slice();else delete state.labelCatalog[m.id];
+        if(!m.dimsOk)m.visible=false;
+        return m.vol;
+      }catch(e){
+        if(snap.token!==state.loadToken)return null;
+        m.vol=null;m.dimsOk=false;m.visible=false;m.error='解析失败：'+e.message;
+        return null;
+      }finally{
+        m.loading=false;
+        if(snap.token===state.loadToken){renderMaskPanel();refreshReviewReadiness();}
+      }
+    }
+
+    function confirmMaskUnits() {
+      if(!state.currentVol || state.loadingSequence)return;
+      for(const m of state.masks.filter(m=>m.pendingUnits)){
+        const check=R.compareGeometry(state.currentVol,m.vol,0.01,true);
+        if(check.ok){m.pendingUnits=false;m.unitAssumed=true;m.dimsOk=true;m.error='';m.visible=m.applicable!==false;m.warning=[check.warning,'未声明单位：经确认沿用当前影像单位'].filter(Boolean).join('；');}
+      }
+      renderMaskPanel();renderAll();refreshReviewReadiness();verifyCurrentReview();
+    }
+    function refreshReviewReadiness() {
+      const applicable=state.masks.filter(m=>m.applicable!==false);
+      const masksOk=applicable.length>0 && applicable.every(m=>m.vol && m.dimsOk===true && !m.loading);
+      setReviewReady(!state.loadingSequence && !state.archiveCorrupt && !!state.currentVol && !state.currentVol.geometryError && masksOk);
+      if(state.currentVol && !state.loadingSequence) {
+        const failures=applicable.filter(m=>m.error && !m.pendingUnits),pending=applicable.filter(m=>m.pendingUnits);
+        $('loadState').textContent=state.current.name+' ｜ '+(failures.length?failures.length+' 个掩码无法叠加，请查看面板':pending.length?pending.length+' 个掩码待确认单位':!applicable.length?'缺少对应掩码，不能判定':'影像与 '+applicable.length+' 个掩码已载入')+
+          ' ｜ 当前数组约 '+Math.round((state.currentVol.data.byteLength+state.masks.reduce((n,m)=>n+(m.vol?m.vol.data.byteLength:0),0))/1048576)+' MiB';
+      }
+    }
+    function maskColorOf(m) {return m.labels?.length>1?'linear-gradient(90deg,'+m.labels.slice(0,3).map(v=>'rgb('+labelColor(m,v).join(',')+')').join(',')+')':'rgb('+m.color.join(',')+')';}
+    function toggleMask(id) {
+      const m=state.masks.find(x=>x.id===id);if(!m || m.applicable===false || m.loading || m.error)return;
+      m.visible=!m.visible;
+      if(m.visible && !m.vol) ensureMaskVol(m).then(()=>renderAll());
+      else renderAll();
+      renderMaskPanel();
+    }
+    async function setAllMasks(visible) {
+      const token=state.loadToken;
+      const pending=[];
+      for(const m of state.masks){if(visible){m.hiddenLabels=new Set();m.labelRevision=(m.labelRevision||0)+1;}m.visible=visible && m.applicable!==false && !m.error;if(m.visible && !m.vol)pending.push(ensureMaskVol(m));}
+      renderMaskPanel();await Promise.all(pending);
+      if(token===state.loadToken){renderAll();renderMaskPanel();}
+    }
+    function cycleMaskColor(id) {
+      const m=state.masks.find(x=>x.id===id);if(!m)return;
+      if(m.labels?.length>1){toast('多标签按标签编号稳定配色，请在下方选择标签');return;}
+      const idx=R.MASK_PALETTE.findIndex(c=>c.join()===m.color.join());
+      m.color=R.paletteColor(idx+1).slice();m._layerCache={};renderAll();renderMaskPanel();
+    }
+
+    // 右侧掩码面板：名称 / 颜色（点色块换色）/ 显隐 / 维度徽标 / 前景体素数
+    function renderMaskPanel() {
+      const list=$('maskList');$('maskPanel').querySelector('h4').textContent='掩码审核（'+state.masks.length+'）';list.innerHTML='';
+      $('btnConfirmUnits').hidden=!state.masks.some(m=>m.pendingUnits);$('btnConfirmUnits').disabled=!!state.loadingSequence;
+      if(!state.masks.length){list.textContent='当前没有可审核掩码';renderLabelPanel();return;}
+      for(const m of state.masks){
+        const status=m.labels?.length>1?A.summarize(m.labels.map(v=>A.reviewKey(state.currentSequence,m.id,v)),state.annot[state.currentKey]?.masks||{},state.verifiedMasks[state.currentKey]||{}).status:maskStatus(state.currentKey,state.currentSequence,m.id),div=document.createElement('div');
+        div.className='mask-item'+(m.id===state.selectedMaskId?' selected':'');
+        div.innerHTML='<div class="mask-heading"><input type="checkbox" aria-label="显示掩码" '+(m.visible?'checked':'')+((m.applicable===false||m.error||m.loading)?' disabled':'')+'><span class="mcolor" title="点击换色" style="background:'+maskColorOf(m)+'"></span><button class="mask-select" title="'+escapeHtml(m.entry.path||m.fileName)+'">'+escapeHtml(m.name)+'</button><span class="review-badge '+status+'">'+escapeHtml(A.LABELS[status])+'</span></div>'+
+          (m.labels?.length>1?'<div class="mask-details">'+m.labels.length+' 个标签 · 点击文件名选择审核标签</div>':'')+
+          (m.error?'<div class="load-error">'+escapeHtml(m.error)+'</div>':m.loading?'<div>加载中…</div>':'')+
+          (m.applicable===false?'<div class="mask-details">不属于当前序列</div>':'')+
+          '<details class="mask-details"><summary>显示设置与加载详情'+(m.warning?' · 有提示':'')+'</summary><div class="mask-settings">透明度 <input type="range" min="0" max="0.9" step="0.05" value="'+m.alpha+'" aria-label="掩码透明度"></div>'+
+          '<div>'+escapeHtml(m.vol?m.vol.dims.join('×')+' ｜ '+m.fgCount+' vox'+(m.fgCount===0?'（空掩码，请人工确认）':''):'尚未加载')+'</div>'+
+          (m.labels&&m.labels.length===1?'<label>标签 <select class="mlabel" aria-label="标签值"><option value="">全部非零前景</option>'+m.labels.map(v=>'<option value="'+v+'" '+(m.labelFilter===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>':'')+
+          (m.warning?'<div class="load-warning">'+escapeHtml(m.warning)+'</div>':'')+'</details>';
+        div.querySelector('input[type="checkbox"]').onchange=()=>toggleMask(m.id);
+        div.querySelector('.mask-select').onclick=()=>selectMask(m.id);
+        div.querySelector('.mcolor').onclick=()=>cycleMaskColor(m.id);
+        div.querySelector('input[type="range"]').oninput=e=>{m.alpha=+e.target.value;m._follow=false;renderAll();};
+        if(m.labels&&m.labels.length===1)div.querySelector('.mlabel').onchange=e=>{m.labelFilter=e.target.value===''?null:+e.target.value;m._layerCache={};renderAll();};
+        list.appendChild(div);
+      }
+      renderLabelPanel();
+    }
+
+    // LRU 缓存按卷和字节预算淘汰；当前画面另外持有必需的卷，不能承诺固定总内存。
+    function lruTouch(key) {
+      state.lruOrder=state.lruOrder.filter(k=>k!==key);state.lruOrder.push(key);
+      let bytes=Object.values(state.volCache).reduce((n,v)=>n+v.data.byteLength,0);
+      while(state.lruOrder.length>state.lruMax || (bytes>state.cacheBudget && state.lruOrder.length)) {
+        const evict=state.lruOrder.shift(),v=state.volCache[evict];
+        if(v){bytes-=v.data.byteLength;delete state.volCache[evict];}
+      }
+    }
+    // 统一按需读取 + 解析：命中缓存直接返回；否则按需读字节→解析→登记 LRU
+    // opts.noMinMax：掩码不需要灰度归一化（省一次全卷遍历）
+    async function resolveVol(entry, cacheKey, opts) {
+      const token=opts && opts.token!=null?opts.token:state.loadToken;
+      if(state.volCache[cacheKey]){const v=state.volCache[cacheKey];lruTouch(cacheKey);return v;}
+      const ab=await getEntryBytes(entry);
+      if(token!==state.loadToken)throw Error('已取消旧病例加载');
+      if(!globalThis.crypto || !crypto.subtle)throw Error('浏览器不支持内容摘要，请使用现代 Chrome/Edge 并直接打开 HTML');
+      const digest=await crypto.subtle.digest('SHA-256',ab);
+      if(token!==state.loadToken)throw Error('已取消旧病例加载');
+      const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+      const vol=await R.parseNii(ab);vol.contentHash=hash;
+      if(token!==state.loadToken)throw Error('已取消旧病例加载');
+      if(!(opts && opts.noMinMax))ensureMinMax(vol);
+      state.volCache[cacheKey]=vol;lruTouch(cacheKey);return vol;
+    }
+
+    async function loadSequence(seqName) {
+      if(!state.current)return;
+      commitDraft();
+      state.draft=null;state.draftDirty=false;state.selectedMaskId=null;
+      const token=++state.loadToken;
+      const patient=state.current, imgMap=state.imgMap;
+      const entry=findFile(imgMap,seqName);
+      clearVolume();state.loadingSequence=true;state.currentSequence=seqName;$('noteInput').disabled=true;
+      $('loadState').textContent='正在加载 '+patient.name+' / '+seqName+' …';
+      if(!entry){state.loadingSequence=false;$('loadState').textContent='未找到序列文件';return;}
+      try {
+        const vol=await resolveVol(entry,'image/'+patient.imageFolders[0]+'/'+entry.name,{token});
+        if(token!==state.loadToken)return;
+        state.currentVol=vol;resetWindow(false);buildMasks(seqName,Object.keys(imgMap).length);
+        // Sequential masks cap decompression peaks; all masks are validated even if hidden for this sequence.
+        for(const m of state.masks.filter(m=>m.applicable)){
+          await ensureMaskVol(m,{token,image:vol,folder:patient.roiFolders[0]});
+          if(token!==state.loadToken)return;
+        }
+        state.loadingSequence=false;const chosen=selectedMask();state.selectedLabel=chosen?.labels?.length>1?chosen.labels[0]:null;renderMaskPanel();initViews();renderAll();refreshReviewReadiness();verifyCurrentReview();if(!state.archiveCorrupt)persistAnnot();
+        if(vol.geometryError)$('loadState').textContent='影像空间信息异常：'+vol.geometryError+'；禁止审核通过';
+      }catch(e){
+        if(token!==state.loadToken)return;
+        state.loadingSequence=false;clearVolume();$('loadState').textContent='影像加载失败：'+e.message;
+      }
+    }
+
+
+    function ensureMinMax(vol) {
+      if(vol._mm)return vol._mm;
+      const slope=Number.isFinite(vol.sclSlope)&&vol.sclSlope!==0?vol.sclSlope:1;
+      const inter=Number.isFinite(vol.sclSlope)&&vol.sclSlope!==0?vol.sclInter:0;
+      if(!Number.isFinite(inter))throw Error('影像强度缩放无效');
+      let mn=Infinity,mx=-Infinity;
+      for(let i=0;i<vol.data.length;i++){const v=vol.data[i]*slope+inter;if(!Number.isFinite(v))continue;if(v<mn)mn=v;if(v>mx)mx=v;}
+      if(!Number.isFinite(mn))throw Error('影像没有有限灰度值');
+      vol._mm=[mn,mx];return vol._mm;
+    }
+
+    function syncWindowUI() {
+      const vol=state.currentVol,enabled=!!vol;
+      for(const id of ['windowWidth','windowWidthValue','windowLevel','windowLevelValue','btnResetWindow'])$(id).disabled=!enabled;
+      if(!vol)return;
+      const [mn,mx]=ensureMinMax(vol),span=Math.max(mx-mn,Math.abs(mx)*0.01,1e-6),width=state.windowWidth,level=state.windowLevel;
+      $('windowWidth').min=Math.min(span/1000,width);$('windowWidth').max=Math.max(span*4,width*1.1);$('windowWidth').value=width;
+      $('windowLevel').min=Math.min(mn-span,level-span/2);$('windowLevel').max=Math.max(mx+span,level+span/2);$('windowLevel').value=level;
+      $('windowWidthValue').value=Number(width.toPrecision(10));$('windowLevelValue').value=Number(level.toPrecision(10));
+    }
+    function resetWindow(redraw=true) {
+      if(!state.currentVol){syncWindowUI();return;}
+      const initial=W.auto(ensureMinMax(state.currentVol));state.windowWidth=initial.width;state.windowLevel=initial.level;syncWindowUI();if(redraw)renderAll();
+    }
+    function setWindow(field,raw) {
+      if(!state.currentVol)return;
+      const value=String(raw).trim()===''?NaN:Number(raw),width=field==='width'?value:state.windowWidth,level=field==='level'?value:state.windowLevel;
+      try{W.valid(width,level);}catch(e){toast(e.message);syncWindowUI();return;}
+      state.windowWidth=width;state.windowLevel=level;syncWindowUI();renderAll();
+    }
+
+    // ---------------- 三平面渲染 ----------------
+    function initViews() {
+      const vol=state.currentVol;if(!vol)return;
+      for(const plane of ['axial','coronal','sagittal']) {
+        const g=R.makeDisplayGeometry(vol,plane,0);
+        state.view[plane].slice=Math.floor(g.N/2);fitView(plane);
+      }
+    }
+    function fitView(plane) {
+      const vol=state.currentVol;if(!vol)return;
+      const {W,H}=planeGeom(plane,vol),[px,py]=planeSpacing(plane);
+      const cv=canvases[plane],v=state.view[plane];
+      const scale=Math.min(cv.width/(W*px),cv.height/(H*py))*0.96;
+      v.scale=scale;v.tx=(cv.width-W*px*scale)/2;v.ty=(cv.height-H*py*scale)/2;
+    }
+
+    // 平面几何：给定平面返回 { W, H, getIdx }（与 renderPlane 原逻辑一致，掩码层复用）
+    function planeSpacing(plane) {
+      if(!state.currentVol)return [1,1];
+      return planeGeom(plane,state.currentVol).spacing;
+    }
+    function applyViewTransform(ctx,plane) {
+      const v=state.view[plane],[px,py]=planeSpacing(plane);
+      ctx.setTransform(v.scale*px,0,0,v.scale*py,v.tx,v.ty);
+    }
+    function planeGeom(plane,vol) {
+      return R.makeDisplayGeometry(vol,plane,state.view[plane].slice);
+    }
+
+    // 每掩码一层 overlay：返回画好该掩码当前切片的 canvas（带缓存：同掩码同层直接复用）
+    // 轮廓模式：只描 1px 边界（4 邻域），实心模式：整片填色（alpha 在合成时用 globalAlpha 控制）
+    function buildMaskLayer(m, plane) {
+      const vol = state.currentVol; if (!vol || !m.vol) return null;
+      if (m.dimsOk === false) return null;
+      const { W, H, getIdx } = planeGeom(plane, vol);
+      const slice = state.view[plane].slice;
+      const ck = plane + ':' + slice + ':' + state.contourMode + ':' + m.color.join(',') + ':' + m.labelFilter + ':'+(m.labelRevision||0);
+      m._layerCache = m._layerCache || {};
+      if (m._layerCache[plane] && m._layerCache[plane].ck === ck) return m._layerCache[plane].canvas;
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const c2 = cv.getContext('2d');
+      const img = c2.createImageData(W, H); const data = img.data;
+      const [r, g, b] = m.color;
+      const roiData = m.vol.data;const labelColors=m.labels?.length>1?(m._labelColors||(m._labelColors=new Map(m.labels.map(v=>[v,labelColor(m,v)])))):null;
+      const foreground=v=>R.isForeground(v) && !m.hiddenLabels?.has(v) && (m.labelFilter==null || v===m.labelFilter);
+      const contour = state.contourMode;
+      // 4 邻域边界判定需要跨行访问：预取行步长
+      const nxx = vol.dims[0];
+      for (let j = 0; j < H; j++) {
+        for (let i = 0; i < W; i++) {
+          const vi = getIdx(i, j);
+          if (!foreground(roiData[vi])) continue;
+          let draw = true;
+          if (contour) {
+            // 边界 = 前景且 4 邻域存在背景（出界视为背景）
+            const w = i > 0 ? getIdx(i - 1, j) : -1;
+            const e = i < W - 1 ? getIdx(i + 1, j) : -1;
+            const n = j > 0 ? getIdx(i, j - 1) : -1;
+            const s = j < H - 1 ? getIdx(i, j + 1) : -1;
+            const isBg = (idx) => idx < 0 || !foreground(roiData[idx]) || roiData[idx]!==roiData[vi];
+            draw = isBg(w) || isBg(e) || isBg(n) || isBg(s);
+          }
+          if (draw) {
+            const p = (j * W + i) * 4;
+            const rgb=labelColors?labelColors.get(roiData[vi]):[r,g,b];data[p] = rgb[0]; data[p + 1] = rgb[1]; data[p + 2] = rgb[2]; data[p + 3] = 255;
+          }
+        }
+      }
+      c2.putImageData(img, 0, 0);
+      m._layerCache[plane] = { ck: ck, canvas: cv };
+      return cv;
+    }
+
+    function renderPlane(plane) {
+      const cv = canvases[plane]; const ctx = cv.getContext('2d');
+      const vol = state.currentVol;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+      if (!vol) { state.off[plane] = null; const frame=cv.parentElement;for(const edge of ['left','right','top','bottom']){const label=frame.querySelector('.edge-'+edge);if(label)label.textContent='';}const info=frame.parentElement.querySelector('.sliceinfo');if(info)info.textContent='';return; }
+      const { W, H, getIdx } = planeGeom(plane, vol);
+      const v = state.view[plane];
+
+      const width=state.windowWidth,level=state.windowLevel;
+      const slope = (vol.sclSlope && vol.sclSlope !== 0) ? vol.sclSlope : 1;
+      const inter = (vol.sclSlope && vol.sclSlope !== 0) ? vol.sclInter : 0;
+
+
+      // ① 影像层：纯灰度（ROI 不再混进像素循环）
+      let off = state.off[plane];
+      if (!off || off.width !== W || off.height !== H) { off = document.createElement('canvas'); off.width = W; off.height = H; state.off[plane] = off; }
+      const octx = off.getContext('2d');
+      const img = octx.createImageData(W, H);
+      const data = img.data;
+      for (let j = 0; j < H; j++) {
+        for (let i = 0; i < W; i++) {
+          const vi = getIdx(i, j);
+          let val = vol.data[vi] * slope + inter;
+          let d = Number.isFinite(val)?((val-level)/width+0.5)*255:0;
+          if (d < 0) d = 0; if (d > 255) d = 255;
+          const p = (j * W + i) * 4;
+          data[p] = d; data[p + 1] = d; data[p + 2] = d; data[p + 3] = 255;
+        }
+      }
+      octx.putImageData(img, 0, 0);
+
+      // ② 合成：影像 + 每个可见掩码层（轮廓模式全不透明，实心模式用各自 alpha）
+      applyViewTransform(ctx, plane);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(off, 0, 0);
+      for (const m of state.masks) {
+        if (!m.visible || !m.vol || m.dimsOk === false) continue;
+        const layer = buildMaskLayer(m, plane);
+        if (!layer) continue;
+        ctx.globalAlpha = state.contourMode ? 1.0 : (m.alpha != null ? m.alpha : state.roiAlpha);
+        ctx.drawImage(layer, 0, 0);
+      }
+      ctx.globalAlpha = 1;
+      drawCrosshair(plane,ctx);
+      updateSliceUI(plane);if(plane===state.activePlane&&$('labelFilterStatus').value==='current')renderLabelPanel();
+    }
+    function updateSliceUI(plane) {
+      const vol=state.currentVol;if(!vol)return;
+      const g=planeGeom(plane,vol),sl=sliceSliders[plane];
+      sl.max=g.N-1;sl.value=state.view[plane].slice;
+      const cv=canvases[plane],frame=cv.parentElement;
+      const info=frame.parentElement.querySelector('.sliceinfo');
+      if(info)info.textContent=' ['+(state.view[plane].slice+1)+'/'+g.N+'] 原始'+['i','j','k'][g.sliceAxis]+'层 ｜ ITK-SNAP方向'+(g.oblique?'（斜位原始层面）':'');
+      for(const edge of ['left','right','top','bottom']){
+        const label=frame.querySelector('.edge-'+edge);if(label)label.textContent=g.edgeLabels[edge];
+      }
+    }
+    function renderAll() { for (const plane of ['axial', 'coronal', 'sagittal']) renderPlane(plane); }
+    function clampSlice(plane,s) {
+      if(!state.currentVol)return s;
+      return Math.max(0,Math.min(planeGeom(plane,state.currentVol).N-1,s));
+    }
+    // 三个视图的原始轴层号组成共享定位点，不以同层号同步累加。
+    function linkedVoxel() {
+      if(!state.currentVol)return null;
+      const voxel=[0,0,0];for(const p of ['axial','coronal','sagittal'])voxel[planeGeom(p,state.currentVol).sliceAxis]=state.view[p].slice;
+      return voxel;
+    }
+    function setLinkMode(enabled) {
+      state.linkViews=!!enabled;const button=$('btnLinkViews');button.textContent='三视图联动：'+(enabled?'开':'关');button.setAttribute?.('aria-pressed',String(!!enabled));
+      button.style.background=enabled?'#1f6feb':'';renderAll();
+      toast(enabled?'已开启：点击图像定位，拖动层条更新交叉线':'已关闭：独立翻层');
+    }
+    function setPlaneSlice(plane,value) {
+      if(!state.currentVol || state.loadingSequence)return;
+      state.activePlane=plane;$('issuePlane').value=plane;state.view[plane].slice=clampSlice(plane,Math.round(value));
+      if(state.linkViews)renderAll();else renderPlane(plane);
+    }
+    function stepSlices(step,plane=state.activePlane||'axial') { setPlaneSlice(plane,state.view[plane].slice+step); }
+    function locateVoxel(voxel) {
+      if(!state.currentVol || state.loadingSequence || !Array.isArray(voxel) || voxel.length!==3 || !voxel.every(Number.isFinite))return;
+      for(const p of ['axial','coronal','sagittal']){const g=planeGeom(p,state.currentVol);state.view[p].slice=clampSlice(p,Math.round(voxel[g.sliceAxis]));}renderAll();
+    }
+    function crosshairPixel(plane) {
+      const voxel=linkedVoxel(),g=planeGeom(plane,state.currentVol),o=g.getVoxel(0,0),x=g.getVoxel(1,0),y=g.getVoxel(0,1);
+      let px=0,py=0;for(let i=0;i<3;i++){px+=(voxel[i]-o[i])*(x[i]-o[i]);py+=(voxel[i]-o[i])*(y[i]-o[i]);}return [px+0.5,py+0.5];
+    }
+    function drawCrosshair(plane,ctx) {
+      if(!state.linkViews || !state.currentVol)return;
+      const g=planeGeom(plane,state.currentVol),[x,y]=crosshairPixel(plane),v=state.view[plane];
+      // 绘制于屏幕坐标，线宽不随缩放或各向异性体素改变。
+      const cx=v.tx+x*v.scale*g.spacing[0],cy=v.ty+y*v.scale*g.spacing[1],left=v.tx,top=v.ty,right=left+g.W*v.scale*g.spacing[0],bottom=top+g.H*v.scale*g.spacing[1];
+      ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.strokeStyle='#55e5ee';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(cx,top);ctx.lineTo(cx,bottom);ctx.moveTo(left,cy);ctx.lineTo(right,cy);ctx.stroke();ctx.restore();
+    }
+    function locateFromCanvas(plane,clientX,clientY) {
+      if(!state.linkViews || !state.currentVol || state.loadingSequence)return;
+      const cv=canvases[plane],rect=cv.getBoundingClientRect(),v=state.view[plane],g=planeGeom(plane,state.currentVol);
+      const x=((clientX-rect.left)*cv.width/rect.width-v.tx)/(v.scale*g.spacing[0]);
+      const y=((clientY-rect.top)*cv.height/rect.height-v.ty)/(v.scale*g.spacing[1]);
+      if(x<0||x>=g.W||y<0||y>=g.H)return;
+      state.activePlane=plane;$('issuePlane').value=plane;locateVoxel(g.getVoxel(Math.floor(x),Math.floor(y)));
+    }
+    // 以指定锚点缩放单个面（锚点为 null 时取该面中心）
+    function zoomAround(plane, factor, anchorX, anchorY) {
+      const v = state.view[plane];
+      const cv = canvases[plane];
+      const cx = anchorX != null ? anchorX : cv.width / 2;
+      const cy = anchorY != null ? anchorY : cv.height / 2;
+      const wx = (cx - v.tx) / v.scale, wy = (cy - v.ty) / v.scale;
+      v.scale = Math.max(0.1, Math.min(20, v.scale * factor));
+      v.tx = cx - wx * v.scale; v.ty = cy - wy * v.scale;
+    }
+    // 三平面同步缩放：光标所在面以光标为锚点，其余以各自中心为锚点，避免一次滚出过大幅度
+    function zoomAll(factor, anchorX, anchorY, focusPlane) {
+      for (const p of ['axial', 'coronal', 'sagittal']) {
+        zoomAround(p, factor, p === focusPlane ? anchorX : null, p === focusPlane ? anchorY : null);
+      }
+      renderAll();
+    }
+
+    // ---------------- 信息面板 ----------------
+
+    function updateInfoPanel(p) {
+      renderClinicalReports();
+      const clinical=T.extract(state.xlsx,p.clinicalColumns||state.colMap,p.clinicalSource===state.xlsx&&Number.isInteger(p.row?.rowIndex)?p.row.rowIndex:null,config.fields);
+      const label=id=>config.fields.find(f=>f.id===id)?.label||id,phase=clinical[config.summary.inlineField]||'';
+      $('patientMeta').innerHTML='<div class="k">检查号</div><div class="exam-number">'+escapeHtml(p.check||p.folder||'未提供')+(phase?'<span class="ct-stage" title="'+escapeHtml(label(config.summary.inlineField))+'">'+escapeHtml(phase)+'</span>':'')+'</div>'+config.summary.belowFields.map(id=>clinical[id]?'<div class="histology-summary"><span class="k">'+escapeHtml(label(id))+'：</span>'+escapeHtml(clinical[id])+'</div>':'').join('')+
+        (p.name?'<div class="row"><span class="k">姓名：</span>'+escapeHtml(p.name)+'</div>':'')+
+        (p.id?'<div class="row"><span class="k">病人ID：</span>'+escapeHtml(p.id)+'</div>':'')+
+        '<div class="row"><span class="k">掩码版本：</span>'+escapeHtml(state.datasetLabel||'当前所选目录')+'</div>';
+    }
+    let clinicalTab='imaging';
+    function renderClinicalReports() {
+      const p=state.current,available=!!(state.xlsx&&p?.clinicalSource===state.xlsx&&p?.row&&Number.isInteger(p.row.rowIndex)),r=T.extract(state.xlsx,p?.clinicalColumns||state.colMap,available?p.row.rowIndex:null,config.fields);
+      $('reportIdentity').textContent=p?'检查号 '+(p.check||p.folder):'未选择检查号';
+      $('clinicalHint').textContent=!p?'请选择病例':!state.xlsx?'请加载患者信息.xlsx':!available?'本检查号未匹配表格行，请核对检查号和列映射':'';
+      if(!config.reports.some(g=>g.id===clinicalTab))clinicalTab=config.reports[0].id;
+      const tabs=$('configuredReportTabs');tabs.innerHTML='';
+      for(const group of config.reports){const b=document.createElement('button');b.textContent=group.label;b.classList.toggle('active',group.id===clinicalTab);b.onclick=()=>selectClinicalTab(group.id);tabs.appendChild(b);}
+      const group=config.reports.find(g=>g.id===clinicalTab),field=id=>config.fields.find(f=>f.id===id);
+      $('configuredReports').innerHTML=group.fields.map(id=>'<section><h4>'+escapeHtml(field(id).label)+'</h4><div class="clinical-text" data-report-field="'+escapeHtml(id)+'">'+escapeHtml(r[id]||'未提供')+'</div></section>').join('');
+      $('reportDate').textContent=group.dateField?field(group.dateField).label+'：'+(r[group.dateField]||'未提供'):'';
+      $('clinicalBody').scrollTop=0;
+    }
+    function selectClinicalTab(name) { if(!config.reports.some(g=>g.id===name))return;clinicalTab=name;renderClinicalReports(); }
+
+
+    function invalidMaskLabels(m) { return !!m.error && /非整数|非有限|负值|概率/.test(m.error); }
+    function selectedLabelValue(m=selectedMask()) { return m?.labels?.length>1 && m.labels.includes(state.selectedLabel)?state.selectedLabel:null; }
+    function labelInfo(m,v) { const value={...config.labels[m.name]?.[String(v)],...state.labelNames[m.name]?.[String(v)]};return value.name?{group:'',...value}:{name:'标签 '+v,group:''}; }
+    function targets(m) { return m.labels?.length>1?m.labels:[null]; }
+    function selectLabel(id,value) { if(state.loadingSequence||state.importing||!commitDraft())return;const m=state.masks.find(x=>x.id===id);if(!m?.labels?.includes(value))return;state.selectedMaskId=id;state.selectedLabel=value;state.draft=null;loadAnnotToUI(state.currentKey);renderMaskPanel(); }
+    function toggleLabel(v) { const m=selectedMask();if(!m)return;m.hiddenLabels=m.hiddenLabels||new Set();if(m.hiddenLabels.has(v))m.hiddenLabels.delete(v);else m.hiddenLabels.add(v);m.labelRevision=(m.labelRevision||0)+1;renderAll();renderLabelPanel(); }
+    function setLabelVisibility(mode) { const m=selectedMask();if(!m)return;m.hiddenLabels=new Set(mode==='all'?[]:m.labels.filter(v=>mode!=='only'||v!==state.selectedLabel));if(mode!=='none'&&m.dimsOk)m.visible=true;m.labelRevision=(m.labelRevision||0)+1;renderAll();renderMaskPanel(); }
+    function showOnlySelectedLabel(){setLabelVisibility('only');}
+    function filteredLabels(m) {
+      const query=$('labelSearch').value.trim().toLowerCase(),filter=$('labelFilterStatus').value||'all';let inSlice=null;
+      if(filter==='current'&&m.vol&&state.currentVol){const plane=state.activePlane||'axial',key=plane+':'+state.view[plane].slice;if(m._sliceLabels?.key===key)inSlice=m._sliceLabels.values;else{const g=planeGeom(plane,state.currentVol);inSlice=new Set();for(let y=0;y<g.H;y++)for(let x=0;x<g.W;x++)inSlice.add(m.vol.data[g.getIdx(x,y)]);m._sliceLabels={key,values:inSlice};}}
+      return (m.labels||[]).filter(v=>{const info=labelInfo(m,v),status=maskStatus(state.currentKey,state.currentSequence,m.id,v);return (!query||(v+' '+info.name+' '+info.group).toLowerCase().includes(query))&&(!inSlice||inSlice.has(v))&&(filter!=='bad'||status==='bad')&&(filter!=='uncertain'||status==='uncertain')&&(filter!=='unreviewed'||['unreviewed','pending','stale'].includes(status));});
+    }
+    function renderLabelPanel() {
+      const m=selectedMask(),show=!!(m?.labels?.length>1);$('labelPanel').hidden=!show;if(!show)return;
+      const list=$('labelList');list.innerHTML='';const labels=filteredLabels(m),pages=Math.max(1,Math.ceil(labels.length/50));state.labelPage=Math.max(0,Math.min(state.labelPage,pages-1));
+      for(const v of labels.slice(state.labelPage*50,state.labelPage*50+50)){const info=labelInfo(m,v),status=maskStatus(state.currentKey,state.currentSequence,m.id,v),row=document.createElement('div');row.className='label-row'+(state.selectedLabel===v?' selected':'');
+        row.innerHTML='<input type="checkbox" aria-label="显示标签 '+v+'" '+(!m.hiddenLabels?.has(v)?'checked':'')+'><span class="label-swatch" style="background:rgb('+labelColor(m,v).join(',')+')"></span><button class="label-select" title="'+escapeHtml(info.group)+'">'+v+' · '+escapeHtml(info.name)+(info.group?' ['+escapeHtml(info.group)+']':'')+'</button><span class="review-badge '+status+'">'+A.LABELS[status]+'</span>';
+        row.querySelector('input').disabled=!!state.loadingSequence;row.querySelector('input').onchange=()=>toggleLabel(v);row.querySelector('button').onclick=()=>selectLabel(m.id,v);list.appendChild(row);
+      }
+      $('labelPager').textContent='匹配 '+labels.length+' / '+m.labels.length+' 个标签 ｜ 第 '+(state.labelPage+1)+' / '+pages+' 页';$('btnLabelPrev').disabled=state.labelPage===0;$('btnLabelNext').disabled=state.labelPage>=pages-1;
+    }
+    async function importLabelNames(file) { const m=selectedMask(),token=state.loadToken;if(!m)return;try{const value=L.parseNames(await file.text());if(token!==state.loadToken||selectedMask()?.id!==m.id){toast('病例已切换，请重新导入名称');return;}state.labelNames={...state.labelNames,[m.name]:value};m._labelColors=null;m._layerCache=null;if(m.labels?.length===1&&labelInfo(m,m.labels[0]).color)m.color=labelColor(m,m.labels[0]).slice();persistAnnot();renderAll();renderLabelPanel();renderReviewForm();toast('标签名称已载入，按同名掩码文件复用');}catch(e){toast('标签名称导入失败：'+e.message);} }
+    function knownReview(p,key) { try{const parts=JSON.parse(key);if(!Array.isArray(parts)||![2,3].includes(parts.length)||parts.length===3&&!L.positive(parts[2]))return false;return expectedFileReviews(p).some(e=>e.sequence===parts[0]&&e.maskId===parts[1]);}catch{return false;} }
+    function applyLabelMetadata(catalog,names) {
+      const c=L.catalog(catalog),n=L.names(names),known=new Set(state.patients.flatMap(p=>expectedFileReviews(p).map(e=>e.maskId)));
+      for(const key of Object.keys(c))if(!known.has(key))throw Error('标签目录含未知掩码');
+      const effective=effectiveLabelNames();
+      for(const [key,value]of Object.entries(n))for(const [v,entry]of Object.entries(value))if(state.labelNames[key]?.[v]&&JSON.stringify(effective[key][v])!==JSON.stringify(entry))throw Error('标签名称映射冲突');
+      const loaded=Object.fromEntries(state.masks.filter(m=>m.labels&&!invalidMaskLabels(m)).map(m=>[m.id,m.labels.slice()]));
+      state.labelCatalog={...state.labelCatalog,...c,...loaded};state.labelNames={...state.labelNames};for(const [key,value]of Object.entries(n))state.labelNames[key]={...state.labelNames[key],...value};
+      for(const m of state.masks){m._labelColors=null;m._layerCache=null;if(m.labels?.length===1&&labelInfo(m,m.labels[0]).color)m.color=labelColor(m,m.labels[0]).slice();}
+    }
+    function expectedFileReviews(p) {
+      const imageMap=state.imageTree[p.imageFolders?.[0]]||{},roiMap=state.roiTree[p.roiFolders?.[0]]||{},seqs=Object.keys(imageMap).map(stripExt).sort(),out=[];
+      for(const sequence of seqs)for(const fileName of Object.keys(roiMap).sort()){const maskId=p.roiFolders[0]+'/'+fileName,maskName=R.stripPatientPrefix(fileName,p.roiFolders[0]);if(R.maskMatchesSeq(maskName,sequence,seqs.length))out.push({key:A.reviewKey(sequence,maskId),maskId,maskName,maskFile:fileName,sequence});}return out;
+    }
+
+    function selectedMask() { return state.masks.find(m=>m.id===state.selectedMaskId) || null; }
+    function currentReviewKey(m=selectedMask()) { return m?A.reviewKey(state.currentSequence,m.id,selectedLabelValue(m)):null; }
+    function currentAssetStamp(m=selectedMask(),label=selectedLabelValue(m)) {
+      if(!m || !state.currentVol?.contentHash || !m.vol?.contentHash || m.dimsOk!==true)return null;
+      return JSON.stringify([state.currentSequence,state.currentVol.contentHash+'|display:itksnap-right-left-anterior-left-v1',label==null?m.id:m.id+'|label:'+label,m.vol.contentHash,m.unitAssumed?'inherited-image-units':'header-units']);
+    }
+    function expectedReviews(p) {
+      return expectedFileReviews(p).flatMap(e=>{const labels=state.labelCatalog[e.maskId];return labels?.length>1?labels.map(v=>({...e,key:A.reviewKey(e.sequence,e.maskId,v),labelValue:v,labelName:labelInfo({name:e.maskName},v).name})):e;});
+    }
+    function caseSummary(p) {
+      const c=state.annot[p.key];return A.summarize(expectedReviews(p).map(x=>x.key),c?.masks||{},state.verifiedMasks[p.key]||{});
+    }
+    function maskStatus(caseKey,sequence,maskId,labelValue) {
+      const key=A.reviewKey(sequence,maskId,labelValue);return A.effectiveStatus(state.annot[caseKey]?.masks?.[key],state.verifiedMasks[caseKey]?.[key]);
+    }
+    function reviewState(key) {
+      const p=state.patients.find(p=>p.key===key);return p?caseSummary(p).status:'unreviewed';
+    }
+    function verifyCurrentReview() {
+      if(!state.currentKey)return;
+      state.verifiedMasks[state.currentKey]=state.verifiedMasks[state.currentKey]||{};
+      for(const m of state.masks)for(const value of targets(m)){const stamp=currentAssetStamp(m,value),key=A.reviewKey(state.currentSequence,m.id,value);if(stamp)state.verifiedMasks[state.currentKey][key]=stamp;else delete state.verifiedMasks[state.currentKey][key];}
+      if(!state.draftDirty)loadAnnotToUI(state.currentKey);
+      renderMaskPanel();renderPatientList();
+    }
+    function selectMask(id) {
+      if(state.loadingSequence || state.importing)return;
+      if(!commitDraft())return;state.selectedMaskId=id;const chosen=selectedMask();state.selectedLabel=chosen?.labels?.length>1?chosen.labels[0]:null;state.labelPage=0;state.draft=null;loadAnnotToUI(state.currentKey);renderMaskPanel();
+    }
+    function loadAnnotToUI(key) {
+      const m=selectedMask(),r=m?state.annot[key]?.masks?.[currentReviewKey(m)]:null;
+      const status=m?maskStatus(key,state.currentSequence,m.id,selectedLabelValue(m)):'unreviewed';
+      state.draft=r?JSON.parse(JSON.stringify(r)):{status:'unreviewed',issues:[],note:'',request:'',locations:[]};
+      state.draft.status=A.STATUSES.includes(status)?status:'unreviewed';state.draftStatus=state.draft.status;state.draftDirty=false;
+      renderReviewForm();
+    }
+    function renderReviewForm() {
+      const m=selectedMask(),d=state.draft||{status:'unreviewed',issues:[],note:'',request:'',locations:[]};
+      $('selectedMaskName').textContent=m?m.name+(selectedLabelValue(m)!=null?' / '+selectedLabelValue(m)+' · '+labelInfo(m,selectedLabelValue(m)).name:''):'未选择掩码';$('noteInput').value=d.note||'';$('requestInput').value=d.request||'';
+      const status=m?maskStatus(state.currentKey,state.currentSequence,m.id,selectedLabelValue(m)):'unreviewed';
+      $('maskReviewHint').textContent=status==='stale'?'文件或显示版本变化，旧意见保留供参考，请重新判定':status==='pending'?'历史反馈尚未核验当前文件，请重新判定':m?.error?'加载问题：可记录修改意见或不确定，不能判定通过':m?.labelFilter!=null?'当前仅显示部分标签；通过前将恢复全部标签供核对':'';
+      document.querySelectorAll('#annotBox .annot-status button').forEach(b=>b.classList.toggle('active',b.dataset.s===d.status));
+      renderIssueChips();renderLocations();
+      const old=m?.labels?.length>1?state.annot[state.currentKey]?.masks?.[A.reviewKey(state.currentSequence,m.id)]:null;$('legacyFileReview').hidden=!old;$('legacyFileText').textContent=old?'旧文件判断：'+A.LABELS[old.status]+'\n'+(old.note||'')+'\n'+(old.request||''):'';
+      const legacy=state.annot[state.currentKey]?.legacyPatientReview;$('legacyReview').hidden=!legacy;
+      $('legacyText').textContent=legacy?('旧判断：'+({ok:'正确',bad:'有误',todo:'待定'}[legacy.status]||legacy.status)+'\n'+(legacy.note||'无文字备注')):'';
+      setReviewReady(state.ready);
+    }
+    function renderIssueChips() {
+      const list=$('issueChips');list.innerHTML='';
+      const configured=config.issues.map(x=>x.id),all=[...configured,...(state.draft?.issues||[]).filter(id=>!configured.includes(id))];
+      for(const issue of all){const b=document.createElement('button');b.textContent=issueLabel(issue,state.draft)+(configured.includes(issue)?'':'（历史项）');b.classList.toggle('active',!!state.draft?.issues.includes(issue));b.disabled=!selectedMask()||!!state.loadingSequence;b.setAttribute?.('aria-pressed',String(!!state.draft?.issues.includes(issue)));b.onclick=()=>toggleIssue(issue);list.appendChild(b);}
+    }
+    function markDraftDirty() {
+      if(!selectedMask() || !state.draft || state.loadingSequence)return;
+      state.draftDirty=true;$('saveState').textContent='当前掩码有未保存内容';
+      clearTimeout(state.saveTimer);const caseKey=state.currentKey,id=state.selectedMaskId;
+      state.saveTimer=setTimeout(()=>{if(caseKey===state.currentKey && id===state.selectedMaskId)commitDraft();},600);
+    }
+    function setDraftStatus(status) {
+      const m=selectedMask();if(!m || !state.draft || state.loadingSequence || !A.STATUSES.includes(status))return;
+      if(status==='ok' && (!state.currentVol || state.currentVol.geometryError || m.dimsOk!==true))return;
+      if(status==='ok' && selectedLabelValue(m)!=null && (!m.visible||m.hiddenLabels?.has(state.selectedLabel))){m.visible=true;m.hiddenLabels=m.hiddenLabels||new Set();m.hiddenLabels.delete(state.selectedLabel);m.labelRevision=(m.labelRevision||0)+1;renderAll();renderMaskPanel();$('maskReviewHint').textContent='已显示当前标签，请核对后再次点击通过';return;}
+      if(status==='ok' && selectedLabelValue(m)==null && m.labelFilter!=null){m.labelFilter=null;m._layerCache={};renderAll();renderMaskPanel();$('maskReviewHint').textContent='已恢复全部标签，请核对后再点通过';return;}
+      state.draft.status=status;state.draftStatus=status;markDraftDirty();
+      document.querySelectorAll('#annotBox .annot-status button').forEach(b=>b.classList.toggle('active',b.dataset.s===status));
+    }
+    function toggleIssue(issue) {
+      if(!state.draft || (!config.issues.some(x=>x.id===issue)&&!state.draft.issues.includes(issue)))return;
+      const i=state.draft.issues.indexOf(issue);if(i<0)state.draft.issues.push(issue);else state.draft.issues.splice(i,1);
+      markDraftDirty();renderIssueChips();
+    }
+    function commitDraft() {
+      clearTimeout(state.saveTimer);
+      const m=selectedMask();if(!state.currentKey || !m || !state.draftDirty || !state.draft)return true;
+      const key=currentReviewKey(m),record={...state.draft,issueLabels:Object.fromEntries(state.draft.issues.map(id=>[id,issueLabel(id,state.draft)])),status:state.draftStatus,note:$('noteInput').value,request:$('requestInput').value,
+        ...(selectedLabelValue(m)!=null?{labelValue:selectedLabelValue(m),labelName:labelInfo(m,selectedLabelValue(m)).name}:{}),maskId:m.id,maskName:m.name,maskFile:m.fileName,sequence:state.currentSequence,assets:currentAssetStamp(m),ts:Date.now()};
+      A.validateReview(record);const c=state.annot[state.currentKey]||(state.annot[state.currentKey]={masks:{}});c.masks[key]=record;
+      const stamp=currentAssetStamp(m);if(stamp){state.verifiedMasks[state.currentKey]=state.verifiedMasks[state.currentKey]||{};state.verifiedMasks[state.currentKey][key]=stamp;}
+      state.draft=JSON.parse(JSON.stringify(record));const ok=persistAnnot();state.draftDirty=!ok;renderPatientList();renderMaskPanel();return ok;
+    }
+    function saveAnnot() { if(!selectedMask()||state.loadingSequence)return;state.draftDirty=true;if(commitDraft())toast('已保存当前掩码审核'); }
+    async function goNextMask(onlyUnreviewed=false) {
+      if(!commitDraft())return;
+      const tasks=state.masks.filter(m=>m.applicable!==false).flatMap(m=>targets(m).map(value=>({m,value}))),i=tasks.findIndex(t=>t.m.id===state.selectedMaskId&&t.value===selectedLabelValue(t.m));
+      const choose=t=>t.value==null?selectMask(t.m.id):selectLabel(t.m.id,t.value);
+      if(!onlyUnreviewed&&i+1<tasks.length){choose(tasks[i+1]);return;}
+      if(onlyUnreviewed)for(let k=1;k<tasks.length;k++){const t=tasks[(i+k+tasks.length)%tasks.length];if(['unreviewed','pending','stale'].includes(maskStatus(state.currentKey,state.currentSequence,t.m.id,t.value))){choose(t);return;}}
+      const expected=expectedReviews(state.current),sequences=[...new Set(expected.map(x=>x.sequence))],si=sequences.indexOf(state.currentSequence);
+      const target=onlyUnreviewed?expected.find(x=>x.sequence!==state.currentSequence&&['unreviewed','pending','stale'].includes(maskStatus(state.currentKey,x.sequence,x.maskId,x.labelValue))):expected.find(x=>sequences.indexOf(x.sequence)>si);
+      if(target){await loadSequence(target.sequence);if(target.labelValue!=null)selectLabel(target.maskId,target.labelValue);else selectMask(target.maskId);return;}
+      const rows=filteredPatients(),index=rows.findIndex(p=>p.key===state.currentKey);
+      for(let k=1;k<=rows.length;k++){const p=rows[(index+k+rows.length)%rows.length];if(p.key===state.currentKey)continue;if(onlyUnreviewed && caseSummary(p).remaining===0)continue;await selectPatient(p);if(onlyUnreviewed){const next=expectedReviews(p).find(x=>['unreviewed','pending','stale'].includes(maskStatus(p.key,x.sequence,x.maskId,x.labelValue)));if(next){if(next.sequence!==state.currentSequence)await loadSequence(next.sequence);if(next.labelValue!=null)selectLabel(next.maskId,next.labelValue);else selectMask(next.maskId);}}return;}
+      toast('当前筛选下已无下一个待审核项目');
+    }
+    function recordLocation() {
+      const m=selectedMask(),vol=state.currentVol;if(!m?.vol || !vol || state.loadingSequence || !state.draft)return;
+      const plane=state.activePlane||'axial',g=planeGeom(plane,vol),sliceIndex=state.view[plane].slice;
+      const locations=state.draft.locations;
+      if(locations.some(x=>x.plane===plane&&x.sliceIndex===sliceIndex&&x.imageHash===vol.contentHash&&x.maskHash===m.vol.contentHash)){toast('当前层已记录');return;}
+      const voxel=state.linkViews?linkedVoxel():g.getVoxel(Math.floor(g.W/2),Math.floor(g.H/2));
+      const world=vol.geometryError?null:vol.affine.map(row=>row[0]*voxel[0]+row[1]*voxel[1]+row[2]*voxel[2]+row[3]);
+      locations.push({plane,sourceAxis:g.sliceAxis,sliceIndex,imageHash:vol.contentHash,maskHash:m.vol.contentHash,voxel,worldRASmm:world});
+      markDraftDirty();renderLocations();
+    }
+    function jumpLocation(index) {
+      const loc=state.draft?.locations[index],m=selectedMask();if(!loc)return;
+      if(loc.imageHash!==state.currentVol?.contentHash || loc.maskHash!==m?.vol?.contentHash){toast('文件版本变化，不能跳转旧定位');return;}
+      const g=planeGeom(loc.plane,state.currentVol);if(loc.sourceAxis!==g.sliceAxis || loc.sliceIndex<0 || loc.sliceIndex>=g.N){toast('定位层号与当前影像不匹配');return;}
+      state.activePlane=loc.plane;$('issuePlane').value=loc.plane;state.view[loc.plane].slice=loc.sliceIndex;if(state.linkViews&&loc.voxel)locateVoxel(loc.voxel);else renderAll();
+      toast('已返回'+({axial:'横断',coronal:'冠状',sagittal:'矢状'}[loc.plane])+'面第'+(loc.sliceIndex+1)+'层');
+    }
+    function removeLocation(index) { if(!state.draft)return;state.draft.locations.splice(index,1);markDraftDirty();renderLocations(); }
+    function renderLocations() {
+      const list=$('locationList');list.innerHTML='';const locations=state.draft?.locations||[];
+      if(!locations.length){list.textContent='尚未记录问题层';return;}
+      locations.forEach((loc,index)=>{const div=document.createElement('div');div.className='location-item';div.innerHTML='<span>'+({axial:'横断',coronal:'冠状',sagittal:'矢状'}[loc.plane])+' 第'+(loc.sliceIndex+1)+'层（原始'+['i','j','k'][loc.sourceAxis]+'）</span><button class="jump-location">返回查看</button><button class="remove-location">删除</button>';div.querySelector('.jump-location').onclick=()=>jumpLocation(index);div.querySelector('.remove-location').onclick=()=>removeLocation(index);list.appendChild(div);});
+    }
+
+    function persistAnnot({recoverCorrupt=false}={}) {
+      try{
+        const storageKey='segqc_public_v4_'+(state.signature||'default');
+        if(state.archiveCorrupt){
+          if(!recoverCorrupt)throw Error('原存档损坏，禁止覆盖');
+          const raw=localStorage.getItem(storageKey);
+          if(raw!=null){let backupKey=storageKey+'.corrupt-'+Date.now(),suffix=0;while(localStorage.getItem(backupKey)!=null)backupKey=storageKey+'.corrupt-'+Date.now()+'-'+(++suffix);localStorage.setItem(backupKey,raw);}
+        }
+        const payload=archivePayload();
+        localStorage.setItem(storageKey,JSON.stringify(payload));
+        state.archiveCorrupt=false;state.storageFailed=false;$('saveState').textContent='已保存当前掩码审核；建议导出JSON备份';return true;
+      }catch(e){state.storageFailed=true;$('saveState').textContent='保存失败：'+e.message+'；请立即导出JSON备份';toast('保存失败，请导出JSON备份');return false;}
+    }
+    function applyImportedFeedback(merged,catalog,names,options={}){
+      const before={annot:state.annot,labelCatalog:state.labelCatalog,labelNames:state.labelNames,archiveCorrupt:state.archiveCorrupt},colors=state.masks.map(m=>[m,m.color?.slice()]);
+      try{
+        applyLabelMetadata(catalog,names);state.annot=merged;
+        if(!persistAnnot(options))throw Error('浏览器未能保存，导入未应用；原审核保留，请保留导入文件并解决存储问题');
+      }catch(e){Object.assign(state,before);for(const [m,color]of colors){m.color=color;m._labelColors=null;m._layerCache=null;}throw e;}
+      verifyCurrentReview();renderPatientList();
+    }
+    function loadPersistedAnnot() {
+      state.annot={};state.labelCatalog={};state.labelNames={};state.verifiedMasks={};state.verifiedReviews={};state.draftDirty=false;state.archiveCorrupt=false;
+      try{
+        const key=state.signature||'default';let raw=localStorage.getItem('segqc_public_v4_'+key);
+
+        if(raw){const p=JSON.parse(raw);if(p.datasetId!==state.signature)throw Error('数据集不匹配');state.annot=F.decode(p).annotations;state.labelCatalog=L.catalog(p.labelCatalog||{});state.labelNames=L.names(p.labelNames||{});}
+        state.storageFailed=false;$('saveState').textContent=raw?'已恢复历史审核；文件加载后核验摘要':'新数据集：审核按掩码独立保存';
+      }catch(e){state.storageFailed=true;state.archiveCorrupt=!(e.name==='SecurityError'||e.message==='SecurityError');$('saveState').textContent='读取存档失败：'+e.message+'；请保留旧备份';}
+    }
+    function computeSignature() {
+      const manifest=[];
+      for(const [tag,tree] of [['image',state.imageTree],['roi',state.roiTree]]) {
+        for(const p of Object.keys(tree).sort())for(const f of Object.keys(tree[p]).sort()){
+          const e=tree[p][f];manifest.push([tag,p,f,e.size||0]);
+        }
+      }
+      const text=JSON.stringify(manifest);let a=2166136261,b=5381;
+      for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619)>>>0;b=(Math.imul(b,33)^text.charCodeAt(i))>>>0;}
+      state.signature='manifest2-'+a.toString(16)+'-'+b.toString(16)+'-'+manifest.length;
+    }
+
+
+    // ---------------- 导出 CSV ----------------
+    function exportCSV() {
+      commitDraft();if(!state.patients.length){toast('请先加载数据集');return;}
+      const effectiveNames=effectiveLabelNames();
+      const rows=[['记录类型','检查号','姓名','病人ID','病例键','序列','掩码名称','掩码文件','掩码ID','审核状态','问题类型','问题描述','建议修改','问题位置JSON','标注时间','内容摘要','历史状态','schemaVersion','旧版病例级JSON','标签值','标签名称','文件标签集合JSON','标签名称映射JSON']];
+      for(const p of state.patients){
+        const c=state.annot[p.key]||{masks:{}},expected=expectedReviews(p),known=new Set(expected.map(e=>e.key));
+        const entries=expected.concat(Object.entries(c.masks||{}).filter(([k])=>!known.has(k)).map(([key,r])=>({key,maskId:r.maskId,maskName:r.maskName,maskFile:r.maskFile,sequence:r.sequence,labelValue:r.labelValue,labelName:r.labelName,orphan:true})));
+        for(const e of entries){const r=c.masks[e.key],status=e.orphan?'pending':maskStatus(p.key,e.sequence,e.maskId,e.labelValue);rows.push([e.orphan&&e.labelValue==null?'旧版文件级':e.labelValue!=null?'标签审核':'掩码审核',p.check,p.name,p.id,p.key,e.sequence,e.maskName,e.maskFile,e.maskId,A.LABELS[status],r?r.issues.map(id=>issueLabel(id,r)).join('；'):'',r?.note||'',r?.request||'',JSON.stringify(r?.locations||[]),r?.ts||'',r?.assets||'',r?.status||'',4,'',e.labelValue??'',r?.labelName||e.labelName||'',Object.hasOwn(state.labelCatalog,e.maskId)?JSON.stringify(state.labelCatalog[e.maskId]):'',JSON.stringify(effectiveNames[e.maskName]||{})]);}
+        if(c.legacyPatientReview)rows.push(['旧版病例级',p.check,p.name,p.id,p.key,'','','','','历史参考','','','','','','','',4,JSON.stringify(c.legacyPatientReview)]);
+      }
+      for(const [rowIndex,row] of rows.slice(1).entries()){
+        const p=state.patients.find(p=>p.key===row[4]),value=row[19]===''?null:row[19],key=A.reviewKey(row[5],row[8],value),r=state.annot[p?.key]?.masks?.[key];
+        while(row.length<23)row.push('');row.push(JSON.stringify(r?.issues||[]),JSON.stringify(r?.issueLabels||{}),rowIndex===0?JSON.stringify(config):'');
+      }
+      rows[0].push('问题类型ID_JSON','问题类型名称JSON','项目配置JSON');
+      const headers=rows[0],timeIndex=headers.indexOf('标注时间'),locationIndex=headers.indexOf('问题位置JSON'),assetIndex=headers.indexOf('内容摘要');
+      headers[timeIndex]='标注时间戳';headers[assetIndex]='原始内容摘要';headers[headers.indexOf('schemaVersion')]='记录格式版本';
+      for(let i=1;i<rows.length;i++){
+        const row=rows[i],ts=Number(row[timeIndex]);
+        const date=ts?new Date(ts):null;
+        const readable=date?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(date):'未标注';
+        const locations=JSON.parse(row[locationIndex]||'[]');
+        const position=locations.length?locations.map(x=>({axial:'横断面',coronal:'冠状面',sagittal:'矢状面'}[x.plane])+'第'+(x.sliceIndex+1)+'层（原始'+['i','j','k'][x.sourceAxis]+'轴）').join('；'):'未记录问题层';
+        const description=!row[assetIndex]?'尚未建立有效文件核验记录':row[9]==='历史待核验'?'历史记录，需加载对应文件核验':row[9]==='文件变化需复核'?'文件与审核时不同，需重新复核':'已记录审核时的影像与掩码指纹，用于恢复时检查文件是否变化';
+        row.splice(13,0,readable,position,description);
+      }
+      headers.splice(13,0,'标注时间（北京时间）','问题位置','文件核验说明');
+      const csv='\ufeff'+rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+      downloadText(csv,'text/csv;charset=utf-8','掩码审核清单_'+Date.now()+'.csv');toast('已导出逐掩码审核清单');
+    }
+
+    // ---------------- 导入检查清单 CSV（回显历史检查结果/备注） ----------------
+    // 解析 CSV：兼容 BOM、逗号分隔、双引号包裹与转义、换行字段
+    function parseCsv(text) {
+      const rows = [];
+      let row = [], field = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQ) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; }
+            else inQ = false;
+          } else field += c;
+        } else {
+          if (c === '"') inQ = true;
+          else if (c === ',') { row.push(field); field = ''; }
+          else if (c === '\n' || c === '\r') {
+            if (c === '\r' && text[i + 1] === '\n') i++;
+            row.push(field); field = '';
+            if (row.some((x) => x !== '')) rows.push(row);
+            row = [];
+          } else field += c;
+        }
+      }
+      if (field !== '' || row.length) { row.push(field); if (row.some((x) => x !== '')) rows.push(row); }
+      return rows;
+    }
+    // 用 CSV 表头推断列索引（容错：表头名可能略有差异）
+    function inferCsvCols(header) {
+      const norm = (h) => String(h == null ? '' : h).replace(/^\ufeff/, '').trim();
+      const idx = (cands) => { for (const c of cands) { const i = header.findIndex((h) => norm(h) === c); if (i >= 0) return i; } return -1; };
+      return {
+        name: idx(['姓名']), id: idx(['病人ID', '病人ID', 'ID']), check: idx(['检查号']),
+        status: idx(['状态']), note: idx(['备注']), caseKey:idx(['病例键']), assets:idx(['内容摘要']), historical:idx(['历史状态']), ts:idx(['标注时间']), imageFolder:idx(['Image目录'])
+      };
+    }
+    function statusToCode(s) {
+      const t = String(s == null ? '' : s).trim();
+      if (t === '正确') return 'ok';
+      if (t === '有误') return 'bad';
+      if (t === '待定') return 'todo';
+      return ''; // 空或未知
+    }
+    // 按「姓名|病人ID」构造患者 key（与 buildPatients 一致）
+    function patientKeyOf(name, id) { return (name || '') + '|' + (id || ''); }
+    // 把解析到的行数据（可能来自 CSV 或 xlsx）统一成 [header, ...dataRows] 并回填标注
+    async function applyChecklistRows(rows) {
+      if(state.importing || !rows.length)return;if(!commitDraft()){toast('导入失败：当前草稿保存失败，请先导出备份');return;}
+      const headers=rows[0].map(x=>String(x||'').replace(/^\ufeff/,'').trim()),at=name=>headers.indexOf(name),modern=at('掩码ID')>=0,staged={},catalogs={},names={};let skipped=0;
+      try{
+        for(const [rowIndex,row] of rows.slice(1).entries()){
+          const cell=name=>at(name)>=0?String(row[at(name)]??''):'';
+          const exact=cell('病例键'),name=cell('姓名'),check=cell('检查号'),id=cell('病人ID'),folders=cell('Image目录').split(';').filter(Boolean);
+          const matches=state.patients.filter(p=>exact?p.key===exact:folders.length?folders.includes(p.folder):check?p.check===check:(p.name===name||p.folder===name)&&(!id||p.id===id));
+          if(matches.length!==1){skipped++;continue;}const p=matches[0],c=staged[p.key]||(staged[p.key]={masks:{}});
+          if(modern){
+            if(cell('记录类型')==='旧版病例级'){c.legacyPatientReview=JSON.parse(cell('旧版病例级JSON'));continue;}
+            const sequence=cell('序列'),maskId=cell('掩码ID'),value=cell('标签值')===''?null:Number(cell('标签值')),key=A.reviewKey(sequence,maskId,value),base=expectedFileReviews(p).find(e=>e.sequence===sequence&&e.maskId===maskId);
+            if(value!=null&&!L.positive(value))throw Error('无效标签值');
+            const e=base?{...base,key,...(value!=null?{labelValue:value,labelName:cell('标签名称')||'标签 '+value}:{})}:null;
+            if(e&&cell('文件标签集合JSON'))catalogs[maskId]=L.catalog({[maskId]:JSON.parse(cell('文件标签集合JSON'))})[maskId];
+            if(e&&cell('标签名称映射JSON')&&Object.keys(JSON.parse(cell('标签名称映射JSON'))).length)names[base.maskName]=L.parseNames(cell('标签名称映射JSON'));
+            if(!e){skipped++;continue;}
+            let status=cell('历史状态');if(!status){status=Object.keys(A.LABELS).find(k=>A.LABELS[k]===cell('审核状态'));if(!A.STATUSES.includes(status)||status==='unreviewed'){skipped++;continue;}}
+            const record={status,issues:cell('问题类型ID_JSON')?JSON.parse(cell('问题类型ID_JSON')):cell('问题类型')?cell('问题类型').split(';'):[],note:cell('问题描述'),request:cell('建议修改'),locations:JSON.parse(cell('问题位置JSON')||'[]'),ts:Number(cell('标注时间戳')||cell('标注时间'))||0,assets:cell('原始内容摘要')||cell('内容摘要')||null,...e};delete record.key;
+            const version=Number(cell('记录格式版本')||cell('schemaVersion')||3);
+            if(![3,4].includes(version))throw Error('不支持的CSV记录版本');
+            if(cell('项目配置JSON'))C.validate(JSON.parse(cell('项目配置JSON')));
+            record.issueLabels=cell('问题类型名称JSON')?JSON.parse(cell('问题类型名称JSON')):Object.fromEntries(record.issues.map(id=>[id,id]));
+            A.validateReview(record);if(c.masks[key])throw Error('CSV重复掩码记录');c.masks[key]=record;
+          }else{
+            const status=statusToCode(cell('状态')) || (['ok','bad','todo'].includes(cell('历史状态'))?cell('历史状态'):''),note=cell('备注');
+            if(!status&&!note){skipped++;continue;}
+            const legacy={status:status||'todo',note,ts:Number(cell('标注时间戳')||cell('标注时间'))||0,assets:cell('原始内容摘要')||cell('内容摘要')||null};
+            if(c.legacyPatientReview && JSON.stringify(c.legacyPatientReview)!==JSON.stringify(legacy))throw Error('CSV旧版病例记录冲突');c.legacyPatientReview=legacy;
+          }
+        }
+        for(const key of Object.keys(staged))if(!Object.keys(staged[key].masks).length && !staged[key].legacyPatientReview)delete staged[key];
+        const merged=A.mergeAnnotations(state.annot,staged);applyImportedFeedback(merged,catalogs,names,{recoverCorrupt:true});toast('已导入审核反馈，跳过 '+skipped+' 行；旧版反馈仅作参考');
+      }catch(e){$('saveState').textContent='导入取消：'+e.message+'；当前反馈未覆盖';toast('导入失败：'+e.message);}
+    }
+    async function importCsv(file) {
+      try {
+        // 嗅探文件头：PK 魔数 = zip/xlsx（对方常把 xlsx 存成 .csv 扩展名），走 xlsx 解析；否则按文本 CSV 解析
+        const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+        let rows;
+        if (head[0] === 0x50 && head[1] === 0x4b) {
+          const ab = await file.arrayBuffer();
+          const x = await R.parseXlsx(ab);
+          // 拼成与 CSV 一致的 [表头, ...数据行] 结构（matrix[0]=表头，其余为数据行）
+          rows = [x.headers || [], ...(x.dataRows || [])];
+          if (rows.length <= 1) { toast('xlsx 清单为空或无法解析'); return; }
+        } else {
+          const text = await file.text();
+          rows = parseCsv(text);
+          if (!rows.length) { toast('清单为空或无法解析'); return; }
+        }
+        await applyChecklistRows(rows);
+      } catch (e) { toast('清单导入失败：' + e.message); console.error(e); }
+    }
+
+    // ---------------- 匹配报告 ----------------
+
+    function showReport() {
+      if (!state.matches) { toast('请先加载并完成匹配'); return; }
+      const m = state.matches;
+      let html = '<p>配对成功：<b>' + m.matched.length + '</b> 例 ｜ xlsx 患者行：' + m.totalRows + '</p>';
+      html += '<p>使用列映射：' + escapeHtml(JSON.stringify(colNameMap())) + '</p>';
+      if (m.unmatchedImage.length) {
+        html += '<h4>未匹配 Image 文件夹（' + m.unmatchedImage.length + '）</h4><table><tr><th>文件夹名</th></tr>' + m.unmatchedImage.map((u) => '<tr><td>' + escapeHtml(u.folder) + '</td></tr>').join('') + '</table>';
+      }
+      if (m.unmatchedRoi.length) {
+        html += '<h4>未匹配 ROI 文件夹（' + m.unmatchedRoi.length + '）</h4><table><tr><th>文件夹名</th></tr>' + m.unmatchedRoi.map((u) => '<tr><td>' + escapeHtml(u.folder) + '</td></tr>').join('') + '</table>';
+      }
+      if (m.conflicts.length) {
+        html += '<h4>匹配冲突（需人工核对，' + m.conflicts.length + '）</h4><table><tr><th>文件夹</th><th>类型</th><th>候选数量</th></tr>' + m.conflicts.map((c) => '<tr><td>' + escapeHtml(c.folder) + '</td><td>' + c.type + '</td><td>' + (c.candidates ? c.candidates.length : 0) + '</td></tr>').join('') + '</table>';
+      }
+      if (!m.unmatchedImage.length && !m.unmatchedRoi.length && !m.conflicts.length) html += '<p style="color:#1a7f37">所有文件夹均已成功匹配 ✓</p>';
+      $('reportContent').innerHTML = html;
+      $('reportModal').classList.remove('hidden');
+    }
+
+    // ---------------- 列映射模态 ----------------
+    function showColMap() {
+      if (!state.xlsx) { toast('请先加载 xlsx'); return; }
+      const grid = $('colMapGrid'); grid.innerHTML = '';
+      const fields = config.fields.map(f=>[f.id,f.label]);
+      for (const [key, label] of fields) {
+        const lab = document.createElement('label'); lab.textContent = label;
+        const sel = document.createElement('select'); sel.dataset.key = key;
+        const optNone = document.createElement('option'); optNone.value = '-1'; optNone.textContent = '（未设置）'; sel.appendChild(optNone);
+        state.xlsx.headers.forEach((h, i) => { const o = document.createElement('option'); o.value = i; o.textContent = h; if (state.colMap && state.colMap[key] === i) o.selected = true; sel.appendChild(o); });
+        grid.appendChild(lab); grid.appendChild(sel);
+      }
+      $('colMapModal').classList.remove('hidden');
+    }
+    function saveColMap() {
+      if(!allowClinicalSourceChange())return;
+      const grid = $('colMapGrid');
+      const cm = {};
+      grid.querySelectorAll('select').forEach((sel) => { cm[sel.dataset.key] = parseInt(sel.value, 10); });
+      state.colMap = cm;
+      $('colMapModal').classList.add('hidden');
+      if (state.matches) doMatch(); else autoMatchIfReady();
+      toast('列映射已保存');
+    }
+
+    // ---------------- 交互绑定 ----------------
+    function fillSelect(sel, names) { sel.innerHTML = ''; for (const n of names) { const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); } }
+
+
+    function bindCanvas(plane) {
+      const cv = canvases[plane];
+      cv.addEventListener('mouseenter',()=>{state.activePlane=plane;$('issuePlane').value=plane;if($('labelFilterStatus').value==='current')renderLabelPanel();});
+      cv.addEventListener('wheel', (e) => {
+        state.activePlane=plane;$('issuePlane').value=plane;
+        e.preventDefault();
+        if (e.ctrlKey || e.metaKey) {
+          const rect = cv.getBoundingClientRect();
+          const mx = (e.clientX - rect.left) * (cv.width / rect.width);
+          const my = (e.clientY - rect.top) * (cv.height / rect.height);
+          const factor = Math.exp(-e.deltaY * 0.0015); // 缩放比例随滚动量，跨鼠标/触控板一致
+          zoomAll(factor, mx, my, plane); // 三平面同步缩放
+        } else {
+          // 按滚动距离累积（跨鼠标/触控板一致），只改变鼠标所在视图
+          state._wheelAcc = (state._wheelAcc || 0) + e.deltaY;
+          const STEP_PX = 100; // 约滚动 100 单位 = 1 层，避免一次滚出十几层
+          const step = Math.trunc(state._wheelAcc / STEP_PX);
+          if (step !== 0) {
+            state._wheelAcc -= step * STEP_PX;
+            stepSlices(step,plane); // 仅改变当前视图的切片轴，联动时刷新其他视图的定位线
+          }
+        }
+      }, { passive: false });
+      let dragging = false, sx = 0, sy = 0, stx = 0, sty = 0;
+      cv.addEventListener('mousedown', (e) => { if(e.button!==0)return; dragging = true; sx = e.clientX; sy = e.clientY; stx = state.view[plane].tx; sty = state.view[plane].ty; });
+      window.addEventListener('mousemove', (e) => { if (!dragging) return; const rect=cv.getBoundingClientRect(); state.view[plane].tx = stx + (e.clientX - sx)*cv.width/rect.width; state.view[plane].ty = sty + (e.clientY - sy)*cv.height/rect.height; drawOnly(plane); });
+      window.addEventListener('mouseup', (e) => { const click=dragging&&Math.hypot(e.clientX-sx,e.clientY-sy)<3;dragging=false;if(click)locateFromCanvas(plane,e.clientX,e.clientY); });
+      cv.addEventListener('dblclick', () => { fitView(plane); drawOnly(plane); });
+    }
+    function drawOnly(plane) {
+      const cv = canvases[plane]; const ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const off = state.off[plane]; if (!off) return;
+      const v = state.view[plane];
+      applyViewTransform(ctx, plane);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(off, 0, 0);
+      // 平移/缩放时掩码层一并重合成（无需重算像素，只 drawImage）
+      for (const m of state.masks) {
+        if (!m.visible || !m.vol || m.dimsOk === false) continue;
+        const layer = buildMaskLayer(m, plane);
+        if (!layer) continue;
+        ctx.globalAlpha = state.contourMode ? 1.0 : (m.alpha != null ? m.alpha : state.roiAlpha);
+        ctx.drawImage(layer, 0, 0);
+      }
+      ctx.globalAlpha = 1;
+      drawCrosshair(plane,ctx);
+    }
+
+
+    function init() {
+      loadProjectConfig();bindConfigUI();computeSignature(); loadPersistedAnnot();
+      for (const plane of ['axial', 'coronal', 'sagittal']) bindCanvas(plane);
+
+      // 目录选择：优先 File System Access API（按需读取、按需读取，实际容量受当前病例与浏览器内存限制。
+      async function pickDir(mode, useHandle) {
+        if (useHandle && hasFsAccess()) {
+          try {
+            const dh = await window.showDirectoryPicker({ mode: 'read' });
+            await ingestHandle(dh, mode);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return; // 用户取消
+            toast('目录句柄获取失败，回退到传统目录选择：' + err.message);
+          }
+        }
+        // 回退：触发隐藏的 <input webkitdirectory>
+        const inputId = mode === 'root' ? 'fileRoot' : (mode === 'image' ? 'fileImage' : 'fileRoi');
+        $(inputId).click();
+      }
+      $('btnLoadRoot').onclick = () => pickDir('root', true);
+      $('btnLoadImage').onclick = () => pickDir('image', true);
+      $('btnLoadRoi').onclick = () => pickDir('roi', true);
+      $('btnLoadXlsx').onclick = () => $('fileXlsx').click();
+      $('fileRoot').onchange = (e) => { ingest(e.target.files, 'root');e.target.value=''; };
+      $('fileImage').onchange = (e) => { ingest(e.target.files, 'image');e.target.value=''; };
+      $('fileRoi').onchange = (e) => { ingest(e.target.files, 'roi');e.target.value=''; };
+      $('fileXlsx').onchange = (e) => { if (e.target.files[0]) loadXlsx(e.target.files[0]); };
+      $('btnReport').onclick = showReport;
+      $('btnColMap').onclick = showColMap;
+      $('btnCloseReport').onclick = () => $('reportModal').classList.add('hidden');
+      $('btnCloseColMap').onclick = () => $('colMapModal').classList.add('hidden');
+      $('btnSaveColMap').onclick = saveColMap;
+      $('btnExport').onclick = exportCSV;
+      $('btnBackup').onclick=exportBackup;
+      $('btnRestore').onclick=()=>$('fileBackup').click();
+      $('fileBackup').onchange=e=>{if(e.target.files[0])restoreBackup(e.target.files[0]);e.target.value='';};
+      $('noteInput').oninput=markDraftDirty;$('requestInput').oninput=markDraftDirty;
+      $('btnRecordLayer').onclick=recordLocation;
+      $('issuePlane').onchange=e=>{state.activePlane=e.target.value;};
+      $('btnSaveNext').onclick=()=>{saveAnnot();goNextMask();};
+      $('btnNextCase').onclick=()=>gotoAdjacentPatient(1);
+      $('btnImportCsv').onclick = () => $('fileCsv').click();
+      $('fileCsv').onchange = (e) => { if (e.target.files[0]) importCsv(e.target.files[0]); };
+      $('labelSearch').oninput=$('labelFilterStatus').onchange=()=>{state.labelPage=0;renderLabelPanel();};
+      $('btnLabelPrev').onclick=()=>{state.labelPage--;renderLabelPanel();};$('btnLabelNext').onclick=()=>{state.labelPage++;renderLabelPanel();};
+      $('btnLabelsAll').onclick=()=>setLabelVisibility('all');$('btnLabelsNone').onclick=()=>setLabelVisibility('none');$('btnLabelOnly').onclick=showOnlySelectedLabel;
+      $('btnLabelNames').onclick=()=>$('fileLabelNames').click();$('fileLabelNames').onchange=e=>{if(e.target.files[0])importLabelNames(e.target.files[0]);e.target.value='';};
+      $('reportHeight').oninput=e=>{$('clinicalBody').style.height=e.target.value+'px';};
+      $('btnCollapseReports').onclick=()=>{const collapsed=!$('clinicalBody').hidden;$('clinicalBody').hidden=collapsed;$('btnCollapseReports').textContent=collapsed?'展开报告':'收起报告';$('btnCollapseReports').setAttribute('aria-expanded',String(!collapsed));};
+      renderClinicalReports();
+      $('btnLinkViews').onclick=()=>setLinkMode(!state.linkViews);
+      $('btnResetView').onclick = () => { for (const p of ['axial', 'coronal', 'sagittal']) { fitView(p); drawOnly(p); } };
+
+      $('windowWidth').oninput=e=>setWindow('width',e.target.value);
+      $('windowLevel').oninput=e=>setWindow('level',e.target.value);
+      $('windowWidthValue').onchange=e=>setWindow('width',e.target.value);
+      $('windowLevelValue').onchange=e=>setWindow('level',e.target.value);
+      $('btnResetWindow').onclick=()=>resetWindow();
+      $('roiAlpha').oninput = (e) => { state.roiAlpha = +e.target.value; for (const m of state.masks) if (m.alpha == null || m._follow) m.alpha = state.roiAlpha; state.maskOff = {}; renderAll(); renderMaskPanel(); };
+      $('contourMode').onchange = (e) => { state.contourMode = e.target.checked; for (const m of state.masks) m._layerCache = null; renderAll(); };
+
+      $('btnMaskAll').onclick = () => setAllMasks(true);
+      $('btnMaskNone').onclick = () => setAllMasks(false);
+      $('btnConfirmUnits').onclick=confirmMaskUnits;
+
+      $('seqSelect').onchange = (e) => loadSequence(e.target.value);
+
+      // 快捷键：1/2/3 判定 · Enter 保存 · ↑↓ 切层 · PgUp/PgDn 翻 10 层 · ←→ 换患者 · 空格 下一个未标注
+      // （输入框/文本域聚焦时让路，不劫持打字）
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        switch (e.key) {
+          case '1': setDraftStatus('ok'); break;
+          case '2': setDraftStatus('bad'); break;
+          case '3': setDraftStatus('uncertain'); break;
+          case 'Enter': saveAnnot(); break;
+          case 'ArrowUp': e.preventDefault(); stepSlices(1); break;
+          case 'ArrowDown': e.preventDefault(); stepSlices(-1); break;
+          case 'PageUp': e.preventDefault(); stepSlices(10); break;
+          case 'PageDown': e.preventDefault(); stepSlices(-10); break;
+          case 'ArrowLeft': e.preventDefault(); gotoAdjacentPatient(-1); break;
+          case 'ArrowRight': e.preventDefault(); gotoAdjacentPatient(1); break;
+          case ' ': e.preventDefault(); gotoNextUnannotated(); break;
+        }
+      });
+
+      for (const plane of ['axial', 'coronal', 'sagittal']) {
+        sliceSliders[plane].oninput = (e) => { setPlaneSlice(plane,+e.target.value); };
+      }
+
+      $('searchBox').oninput = (e) => { searchQ = e.target.value; renderPatientList(); };
+      document.querySelectorAll('#filterBtns button').forEach((b) => {
+        b.onclick = () => { document.querySelectorAll('#filterBtns button').forEach((x) => x.classList.remove('active')); b.classList.add('active'); filterF = b.dataset.f; renderPatientList(); };
+      });
+      document.querySelectorAll('#annotBox .annot-status button').forEach((b) => {
+        b.onclick = () => setDraftStatus(b.dataset.s);
+      });
+      $('btnSaveAnnot').onclick = saveAnnot;
+
+      window.addEventListener('beforeunload', (e) => {
+        if(!commitDraft() || state.storageFailed){e.preventDefault();e.returnValue='';}
+      });
+      window.addEventListener('pagehide',()=>commitDraft());
+      setReviewReady(false);
+    }
+
+    function validateAnnotations(annotations) { A.normalizeAnnotations(annotations,4); }
+    function downloadText(text,type,name) {
+      const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    function exportBackup() {
+      commitDraft();if(!state.patients.length){toast('请先加载数据集');return;}
+      const payload=archivePayload();
+      downloadText(JSON.stringify(payload,null,2),'application/json','逐掩码审核备份_'+state.signature+'_'+Date.now()+'.json');toast('已导出完整JSON备份');
+    }
+    async function restoreBackup(file) {
+      if(!state.patients.length){toast('请先加载对应数据集');return;}
+      try{
+        if(!commitDraft())throw Error('当前草稿保存失败，请先导出备份');const p=JSON.parse(await file.text());if(p.datasetId!==state.signature)throw Error('数据集不匹配');
+        const decoded=F.decode(p),incoming=decoded.annotations,catalog=L.catalog(p.labelCatalog||{}),names=L.names(p.labelNames||{}),cases=new Map(state.patients.map(p=>[p.key,p]));
+        for(const [key,c] of Object.entries(incoming)){
+          if(!cases.has(key))throw Error('存在未知病例');
+          for(const maskKey of Object.keys(c.masks))if(!knownReview(cases.get(key),maskKey))throw Error('存在未知掩码或序列');
+        }
+        const merged=A.mergeAnnotations(state.annot,incoming);applyImportedFeedback(merged,catalog,names,{recoverCorrupt:true});toast('已恢复逐掩码审核；旧版病例级反馈保留为参考'+archiveConfigHint(decoded.configSnapshot));
+      }catch(e){$('saveState').textContent='恢复失败：'+e.message;toast('恢复失败：'+e.message);}
+    }
+    function resetTrees() {
+      state.loadToken++;state.current=null;state.currentKey=null;state.imgMap=null;state.roiMap=null;
+      state.imageTree={};state.roiTree={};state.volCache={};state.lruOrder=[];
+      state.draftDirty=false;state.loadingSequence=false;state.selectedMaskId=null;state.draft=null;$('noteInput').value='';$('requestInput').value='';clearVolume();renderReviewForm();
+    }
+
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();</script>
+</body>
+</html>

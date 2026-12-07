@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Segmentation QC Viewer 3.0.0</title>
+<!-- STYLES -->
+</head>
+<body>
+  <header id="toolbar">
+    <div class="brand" id="projectBrand">Segmentation QC 3.0.0</div>
+    <div class="load-group">
+      <button id="btnLoadRoot">① 加载单个数据集</button>
+      <button id="btnLoadImage">Image 目录</button>
+      <button id="btnLoadRoi">ROI 目录</button>
+      <button id="btnLoadXlsx">患者信息.xlsx</button>
+      <button id="btnColMap">列映射</button>
+      <button id="btnReport">匹配报告</button>
+    </div>
+    <div class="adjust-group">
+      <label title="显示灰度范围的宽度，必须大于0">窗宽<input type="range" id="windowWidth" min="0.001" max="1" step="any" value="1" disabled><input type="number" id="windowWidthValue" aria-label="窗宽数值" min="0" step="any" value="1" style="width:85px" disabled></label>
+      <label title="显示灰度范围的中心值，采用影像缩放后的灰度">窗位<input type="range" id="windowLevel" min="0" max="1" step="any" value="0.5" disabled><input type="number" id="windowLevelValue" aria-label="窗位数值" step="any" value="0.5" style="width:85px" disabled></label><button id="btnResetWindow" title="恢复当前序列全灰度范围的自动初始窗宽窗位" disabled>重置窗宽窗位</button>
+      <label>ROI透明度<input type="range" id="roiAlpha" min="0" max="0.9" step="0.05" value="0.45"></label>
+      <label class="contour-tip"><input type="checkbox" id="contourMode"> 轮廓模式</label>
+      <button id="btnResetView">复位视图</button>
+      <button id="btnLinkViews" aria-pressed="false" title="开启后显示交叉定位线，点击图像可定位另外两个视图">三视图联动：关</button>
+    </div>
+    <div class="export-group">
+      <button id="btnExport">导出检查清单 CSV</button>
+      <button id="btnImportCsv">导入检查清单</button>
+      <button id="btnConfig">项目配置</button><input type="file" id="fileConfig" accept=".json,application/json" hidden><button id="btnBackup">备份 JSON</button><button id="btnRestore">恢复 JSON</button>
+    </div>
+    <input type="file" id="fileRoot" webkitdirectory directory multiple style="display:none">
+    <input type="file" id="fileImage" webkitdirectory directory multiple style="display:none">
+    <input type="file" id="fileRoi" webkitdirectory directory multiple style="display:none">
+    <input type="file" id="fileXlsx" accept=".xlsx" style="display:none">
+    <input type="file" id="fileBackup" accept=".json" style="display:none">
+    <input type="file" id="fileCsv" accept=".csv,.xlsx" style="display:none">
+  </header>
+
+  <main>
+    <aside id="patientPanel">
+      <input id="searchBox" placeholder="搜索检查号 / 姓名 / ID">
+      <div id="filterBtns">
+        <button data-f="all" class="active">全部</button>
+        <button data-f="ok">全部通过</button>
+        <button data-f="bad">需修改</button>
+        <button data-f="todo">不确定</button><button data-f="unreviewed">尚未完成</button><button data-f="pending">历史待核验</button>
+        <button data-f="unmatched">未匹配</button>
+      </div>
+      <div id="patientList"><div class="empty-tip">请先加载 Image / ROI / 患者信息.xlsx</div></div>
+      <div id="statBox"></div><div id="saveState" role="status" style="padding:8px">尚未加载数据</div>
+    </aside>
+
+    <section id="viewer">
+      <div id="seqBar">
+        <label>序列 <select id="seqSelect"></select></label>
+        <span id="loadState" role="status">尚未加载影像</span><span id="hint">滚轮=切层 · 拖拽=平移 · Ctrl+滚轮=缩放 · 双击=复位 · 1/2/3=判定 · ←→=换患者 · 空格=下一个未标注</span>
+      </div>
+      <div id="planes">
+        <div class="plane"><div class="plane-title">横断 Axial <span class="sliceinfo"></span></div><div class="plane-frame"><canvas data-plane="axial" width="400" height="400"></canvas><span class="orientation-marker edge-top"></span><span class="orientation-marker edge-bottom"></span><span class="orientation-marker edge-left"></span><span class="orientation-marker edge-right"></span></div><input type="range" class="sliceSlider" data-plane="axial" min="0" max="1" value="0"></div>
+        <div class="plane"><div class="plane-title">冠状 Coronal <span class="sliceinfo"></span></div><div class="plane-frame"><canvas data-plane="coronal" width="400" height="400"></canvas><span class="orientation-marker edge-top"></span><span class="orientation-marker edge-bottom"></span><span class="orientation-marker edge-left"></span><span class="orientation-marker edge-right"></span></div><input type="range" class="sliceSlider" data-plane="coronal" min="0" max="1" value="0"></div>
+        <div class="plane"><div class="plane-title">矢状 Sagittal <span class="sliceinfo"></span></div><div class="plane-frame"><canvas data-plane="sagittal" width="400" height="400"></canvas><span class="orientation-marker edge-top"></span><span class="orientation-marker edge-bottom"></span><span class="orientation-marker edge-left"></span><span class="orientation-marker edge-right"></span></div><input type="range" class="sliceSlider" data-plane="sagittal" min="0" max="1" value="0"></div>
+      </div>
+      <section id="clinicalReports" aria-label="患者报告">
+        <div class="report-toolbar"><strong>患者报告</strong><span id="reportIdentity">未选择检查号</span>
+          <span id="configuredReportTabs"></span>
+          <label>高度 <input type="range" id="reportHeight" aria-label="报告区高度" min="100" max="420" value="220"></label><button id="btnCollapseReports" aria-expanded="true">收起报告</button>
+        </div>
+        <div id="clinicalBody"><div id="clinicalHint">请加载患者信息.xlsx</div><div id="reportDate"></div>
+          <div id="configuredReports" class="report-columns"></div>
+        </div>
+      </section>
+    </section>
+
+    <aside id="infoPanel">
+      <div id="patientMeta"><div class="empty-tip">未选择患者</div></div>
+      <div id="reviewProgress" role="status">尚未选择病例</div>
+      <div id="maskPanel">
+        <h4>掩码（0）</h4>
+        <div class="mask-bar">
+          <button id="btnMaskAll">全显示</button>
+          <button id="btnMaskNone">全隐藏</button>
+        </div>
+        <button id="btnConfirmUnits" hidden style="white-space:normal;margin:6px;color:#ffcf70">掩码未声明单位：数值网格一致，确认沿用影像单位显示</button>
+        <div id="maskList"><div class="empty-tip">当前患者无掩码</div></div>
+        <section id="labelPanel" hidden><div class="label-tools"><input id="labelSearch" placeholder="搜索标签编号/名称/分组" aria-label="搜索标签"><select id="labelFilterStatus" aria-label="标签筛选"><option value="all">全部标签</option><option value="current">当前层出现</option><option value="unreviewed">未完成</option><option value="bad">需修改</option><option value="uncertain">不确定</option></select></div>
+          <div class="label-tools"><button id="btnLabelsAll">标签全显示</button><button id="btnLabelsNone">标签全隐藏</button><button id="btnLabelOnly">仅显示选中</button><button id="btnLabelNames">导入标签名称JSON</button><input type="file" id="fileLabelNames" accept=".json" hidden></div>
+          <div id="labelList"></div><div id="labelPager"></div><button id="btnLabelPrev">上一页</button><button id="btnLabelNext">下一页</button>
+        </section>
+      </div>
+      <section id="annotBox" aria-label="当前掩码审核">
+        <div class="review-heading">正在审核 <strong id="selectedMaskName">未选择掩码</strong></div>
+        <div id="maskReviewHint" role="status"></div>
+        <div class="annot-status" role="group" aria-label="判断结果">
+          <button data-s="unreviewed">未审核</button><button data-s="ok">✓ 通过</button><button data-s="bad">需修改</button><button data-s="uncertain">不确定</button>
+        </div>
+        <div class="field-label">问题类型 <span>可多选</span></div><div id="issueChips" role="group" aria-label="问题类型"></div>
+        <label class="field-label" for="noteInput">问题描述</label>
+        <textarea id="noteInput" placeholder="例如：上段部分区域未覆盖，局部边界偏向肠腔内"></textarea>
+        <label class="field-label" for="requestInput">建议修改</label>
+        <textarea id="requestInput" placeholder="例如：补全上段遗漏部分，沿外壁调整边界"></textarea>
+        <div class="location-toolbar"><label for="issuePlane">问题位置</label><select id="issuePlane"><option value="axial">横断面</option><option value="coronal">冠状面</option><option value="sagittal">矢状面</option></select><button id="btnRecordLayer">记录当前层</button></div>
+        <div id="locationList"></div>
+        <div class="review-actions"><button id="btnSaveAnnot">保存</button><button id="btnSaveNext">保存并下一项</button></div>
+        <button id="btnNextCase">下一个病例</button>
+        <details id="legacyFileReview" hidden><summary>旧版文件级反馈（仅作参考）</summary><div id="legacyFileText"></div></details>
+        <details id="legacyReview"><summary>旧版病例级反馈（仅作参考）</summary><div id="legacyText"></div></details>
+      </section>
+    </aside>
+  </main>
+
+  <div id="reportModal" class="modal hidden"><div class="modal-box">
+    <h3>患者匹配报告</h3>
+    <div id="reportContent"></div>
+    <button id="btnCloseReport">关闭</button>
+  </div></div>
+
+  <div id="colMapModal" class="modal hidden"><div class="modal-box">
+    <h3>列映射（患者信息.xlsx）</h3>
+    <div class="colmap-grid" id="colMapGrid"></div>
+    <button id="btnSaveColMap">保存并重新匹配</button>
+    <button id="btnCloseColMap">取消</button>
+  </div></div>
+
+  <div id="toast"></div>
+
+  
+  
+
+
+
+<div id="configModal" class="modal hidden"><div class="modal-box"><h3>项目配置</h3><p>请在加载数据前设置。导入后会保存在本浏览器；配置只包含字段和选项，不包含患者报告。</p><div id="configSummary"></div><p><button id="btnImportConfig">导入配置 JSON</button> <button id="btnExportConfig">导出当前配置</button> <button id="btnResetConfig">恢复默认配置</button> <button id="btnCloseConfig">关闭</button></p></div></div>
+<!-- SCRIPTS -->
+</body>
+</html>
